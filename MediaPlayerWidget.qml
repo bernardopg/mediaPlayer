@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Effects
 import Quickshell.Services.Mpris
 import qs.Common
 import qs.Services
@@ -78,6 +79,19 @@ DesktopPluginComponent {
             visible: root.showArtBackdrop && root.hasMedia
         }
 
+        Rectangle {
+            id: waveMask
+            width: waves.width
+            height: waves.height
+            topLeftRadius: 0
+            topRightRadius: 0
+            bottomLeftRadius: card.radius
+            bottomRightRadius: card.radius
+            color: "white"
+            visible: false
+            layer.enabled: true
+        }
+
         Item {
             id: waves
             anchors.left: parent.left
@@ -86,6 +100,11 @@ DesktopPluginComponent {
             height: parent.height * 0.3
             visible: root.showWaves && root.hasMedia
             opacity: root.playing ? 1 : 0.35
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                maskEnabled: true
+                maskSource: waveMask
+            }
 
             Behavior on opacity {
                 enabled: root.motionAllowed

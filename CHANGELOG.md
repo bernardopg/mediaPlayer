@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Wave background strips now respect the card's rounded bottom corners instead
+  of poking out as sharp 90° edges (`clip: true` on `Rectangle` ignores
+  `radius` in Qt Quick).
+
 ### Removed
 
 - `screenshot_8.png` at the repository root; the screenshot lives in
