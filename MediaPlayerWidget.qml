@@ -2,27 +2,31 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Effects
-import QtQuick.Shapes
+import Quickshell
 import Quickshell.Services.Mpris
 import qs.Common
 import qs.Services
 import qs.Widgets
 import qs.DCommon.Widgets
 import qs.Modules.Plugins
+import "parts"
+import "parts/Scene.js" as Scene
 import "MediaFormat.js" as MediaFormat
 
 DesktopPluginComponent {
     id: root
 
-    minWidth: 300
-    minHeight: 150
+    minWidth: 200
+    minHeight: 84
     implicitWidth: 380
     implicitHeight: 200
 
     readonly property real backgroundOpacity: MediaFormat.percent(pluginData.backgroundOpacity, 80)
     readonly property real borderOpacity: MediaFormat.percent(pluginData.borderOpacity, 100)
     readonly property bool rotateThumbnail: pluginData.rotateThumbnail ?? true
-    readonly property bool showWaves: pluginData.showWaves ?? true
+    readonly property bool showBackground: pluginData.showWaves ?? true
+    readonly property string backgroundStyle: pluginData.backgroundStyle ?? "waves"
+    readonly property bool pauseWhenCovered: pluginData.pauseWhenCovered ?? true
     readonly property bool showArtBackdrop: pluginData.showArtBackdrop ?? false
     readonly property bool hideWhenIdle: pluginData.hideWhenIdle ?? true
 
@@ -32,7 +36,19 @@ DesktopPluginComponent {
     readonly property real trackLength: MprisController.activePlayerStableLength
     readonly property bool onScreen: visible && (Window.window?.visible ?? false)
     readonly property bool motionAllowed: !SettingsData.reduceMotion && Theme.mediumDuration > 0
-    readonly property bool animate: onScreen && playing && motionAllowed
+    readonly property bool animate: onScreen && playing && motionAllowed && !cover.covered
+
+    readonly property string layout: Scene.layoutFor(width, height)
+    readonly property bool strip: layout === "strip"
+    readonly property bool tall: layout === "tall"
+    // Text and buttons grow with the card, up to a point.
+    readonly property real growth: Math.max(1, Math.min(1.6, strip ? 1 : tall ? Math.min(width / 300, height / 380) : Math.min(width / 380, height / 200)))
+
+    WindowCover {
+        id: cover
+        surface: root.QsWindow.window
+        active: root.pauseWhenCovered && root.onScreen && root.playing && !root.lockScreen && !(root.instanceData?.config?.showOnOverlay ?? false)
+    }
 
     // Hiding waits briefly so a player switch or a gap between tracks does not blink the widget.
     readonly property bool wantsHidden: hideWhenIdle && !hasMedia
@@ -80,36 +96,42 @@ DesktopPluginComponent {
             visible: root.showArtBackdrop && root.hasMedia
         }
 
-        // Clipping ignores radius, so the waves need a mask to follow the rounded
-        // corners. The shape is as tall as the card because a Rectangle caps its
-        // radius at half its height, and the wave strip can be too short for it.
+        // Clipping ignores radius, so the effect needs a mask to follow the rounded corners.
         Item {
-            id: waveMask
-            anchors.fill: waves
+            id: effectMask
+            anchors.fill: parent
             visible: false
-            layer.enabled: waves.visible
+            layer.enabled: effect.visible
 
             Rectangle {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                height: card.height
+                anchors.fill: parent
                 radius: card.radius
             }
         }
 
-        Item {
-            id: waves
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            height: parent.height * 0.3
-            visible: root.showWaves && root.hasMedia
+        Loader {
+            id: effect
+            anchors.fill: parent
+            active: root.showBackground && root.hasMedia
+            visible: active
             opacity: root.playing ? 1 : 0.35
+            sourceComponent: {
+                switch (root.backgroundStyle) {
+                case "spectrum":
+                    return spectrum;
+                case "ripples":
+                    return ripples;
+                case "bubbles":
+                    return bubbles;
+                case "aurora":
+                    return aurora;
+                }
+                return waves;
+            }
             layer.enabled: visible
             layer.effect: MultiEffect {
                 maskEnabled: true
-                maskSource: waveMask
+                maskSource: effectMask
                 maskThresholdMin: 0.5
                 maskSpreadAtMin: 1
             }
@@ -120,75 +142,41 @@ DesktopPluginComponent {
                     duration: Theme.mediumDuration
                 }
             }
+        }
 
-            Repeater {
-                model: [
-                    {
-                        "alpha": 0.06,
-                        "amplitude": 0.16,
-                        "cycles": 2,
-                        "phase": 0,
-                        "duration": 9000
-                    },
-                    {
-                        "alpha": 0.09,
-                        "amplitude": 0.12,
-                        "cycles": 3,
-                        "phase": 1.4,
-                        "duration": 7000
-                    },
-                    {
-                        "alpha": 0.12,
-                        "amplitude": 0.09,
-                        "cycles": 4,
-                        "phase": 2.6,
-                        "duration": 5200
-                    }
-                ]
+        Component {
+            id: waves
+            Waves {
+                animate: root.animate
+            }
+        }
 
-                // Built once per size; the loop only moves the strip. A Canvas would lose its
-                // paint when the media starts while a window covers the desktop.
-                delegate: Shape {
-                    id: wave
-                    objectName: "wave"
+        Component {
+            id: spectrum
+            Spectrum {
+                animate: root.animate
+            }
+        }
 
-                    required property var modelData
+        Component {
+            id: ripples
+            Ripples {
+                animate: root.animate
+                origin: thumbnail.visible ? Qt.point(content.x + thumbnail.x + thumbnail.width / 2, content.y + thumbnail.y + thumbnail.height / 2) : Qt.point(width / 2, height / 2)
+            }
+        }
 
-                    property real shift: 0
-                    readonly property real period: waves.width / modelData.cycles
-                    readonly property real amplitude: height * modelData.amplitude
+        Component {
+            id: bubbles
+            Bubbles {
+                animate: root.animate
+            }
+        }
 
-                    width: waves.width + period
-                    height: waves.height
-                    x: -shift * period
-                    preferredRendererType: Shape.CurveRenderer
-
-                    ShapePath {
-                        strokeWidth: -1
-                        fillColor: Theme.withAlpha(Theme.primary, wave.modelData.alpha)
-
-                        PathPolyline {
-                            path: {
-                                const points = [Qt.point(0, wave.height)];
-                                if (waves.width <= 0 || wave.height <= 0)
-                                    return points;
-                                for (let x = 0; x < wave.width + 4; x += 4)
-                                    points.push(Qt.point(x, MediaFormat.waveY(x, waves.width, wave.amplitude + 2, wave.amplitude, wave.modelData.cycles, wave.modelData.phase)));
-                                points.push(Qt.point(points[points.length - 1].x, wave.height));
-                                return points;
-                            }
-                        }
-                    }
-
-                    NumberAnimation on shift {
-                        from: 0
-                        to: 1
-                        duration: wave.modelData.duration
-                        loops: Animation.Infinite
-                        running: waves.visible
-                        paused: running && !root.animate
-                    }
-                }
+        Component {
+            id: aurora
+            Aurora {
+                animate: root.animate
             }
         }
 
@@ -221,18 +209,32 @@ DesktopPluginComponent {
         }
     }
 
-    Row {
+    Item {
         id: content
         anchors.fill: parent
-        anchors.margins: Theme.spacingM
-        spacing: Theme.spacingM
+        anchors.margins: root.growth > 1.2 ? Theme.spacingL : Theme.spacingM
         visible: root.hasMedia
+
+        readonly property real gap: root.growth > 1.2 ? Theme.spacingL : Theme.spacingM
+        // The art takes what the controls leave, and goes away when that is too little.
+        readonly property real artSpace: {
+            if (root.strip)
+                return width < 260 ? 0 : height;
+            if (root.tall)
+                return Math.min(width, height - panel.height - gap);
+            return Math.min(height, width * 0.42);
+        }
+        readonly property real artSize: artSpace < 48 ? 0 : artSpace
+        readonly property real artRoom: artSize > 0 ? artSize + gap : 0
 
         Rectangle {
             id: thumbnail
-            width: Math.min(content.height, content.width * 0.42)
+            objectName: "thumbnail"
+            x: root.tall ? (parent.width - width) / 2 : 0
+            y: root.tall ? (parent.height - parent.artRoom - panel.height) / 2 : (parent.height - height) / 2
+            width: parent.artSize
             height: width
-            anchors.verticalCenter: parent.verticalCenter
+            visible: width > 0
             radius: Theme.cornerRadiusS
             color: "transparent"
             border.width: 1
@@ -242,7 +244,7 @@ DesktopPluginComponent {
                 id: artwork
                 objectName: "artwork"
                 anchors.centerIn: parent
-                width: parent.width * 0.78
+                width: parent.width * (root.tall ? 0.86 : 0.78)
                 height: width
                 cornerRadius: width / 2
                 artUrl: TrackArtService.resolvedArtUrl
@@ -266,39 +268,57 @@ DesktopPluginComponent {
             }
         }
 
-        Column {
-            id: details
-            width: content.width - thumbnail.width - content.spacing
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: Theme.spacingXS
+        // Title, buttons and progress. In a strip the buttons sit beside the title.
+        Item {
+            id: panel
+            objectName: "panel"
+            x: root.tall ? 0 : parent.artRoom
+            y: root.tall ? thumbnail.y + parent.artRoom : (parent.height - height) / 2
+            width: parent.width - x
+            height: progress.visible ? progress.y + progress.height : transport.y + transport.height
 
-            StyledText {
-                width: parent.width
-                text: MprisController.stableTitle || I18n.trFor("mediaPlayer", "Unknown track")
-                font.pixelSize: Theme.fontSizeLarge
-                font.weight: Font.Bold
-                color: Theme.surfaceText
-                elide: Text.ElideRight
-                maximumLineCount: 1
-            }
+            Column {
+                id: titles
+                y: root.strip ? (transport.height - height) / 2 : 0
+                width: root.strip ? panel.width - transport.width - Theme.spacingS : panel.width
+                spacing: root.strip ? 0 : Theme.spacingXS
 
-            StyledText {
-                width: parent.width
-                text: MprisController.stableArtist || I18n.trFor("mediaPlayer", "Unknown artist")
-                font.pixelSize: Theme.fontSizeSmall
-                color: Theme.surfaceVariantText
-                elide: Text.ElideRight
-                maximumLineCount: 1
+                StyledText {
+                    objectName: "titleLabel"
+                    width: parent.width
+                    text: MprisController.stableTitle || I18n.trFor("mediaPlayer", "Unknown track")
+                    font.pixelSize: root.strip ? Theme.fontSizeMedium : Math.round(Theme.fontSizeLarge * root.growth)
+                    font.weight: Font.Bold
+                    color: Theme.surfaceText
+                    horizontalAlignment: root.tall ? Text.AlignHCenter : Text.AlignLeft
+                    elide: Text.ElideRight
+                    maximumLineCount: 1
+                }
+
+                StyledText {
+                    width: parent.width
+                    text: MprisController.stableArtist || I18n.trFor("mediaPlayer", "Unknown artist")
+                    font.pixelSize: Math.round(Theme.fontSizeSmall * root.growth)
+                    color: Theme.surfaceVariantText
+                    horizontalAlignment: root.tall ? Text.AlignHCenter : Text.AlignLeft
+                    elide: Text.ElideRight
+                    maximumLineCount: 1
+                }
             }
 
             Row {
                 id: transport
-                anchors.horizontalCenter: parent.horizontalCenter
+                x: root.strip ? panel.width - width : (panel.width - width) / 2
+                y: root.strip ? 0 : titles.height + Theme.spacingS
                 spacing: Theme.spacingXS
-                topPadding: Theme.spacingXS
+
+                readonly property string buttonSize: root.growth >= 1.3 ? "m" : "s"
+                readonly property bool playOnly: root.strip && content.width < 300
 
                 DIconButton {
                     objectName: "previousButton"
+                    size: transport.buttonSize
+                    visible: !transport.playOnly
                     iconName: "skip_previous"
                     iconColor: Theme.primary
                     enabled: !!root.activePlayer?.canGoPrevious || (!!root.activePlayer?.canSeek && root.activePlayer.position > 8)
@@ -308,6 +328,7 @@ DesktopPluginComponent {
 
                 DIconButton {
                     objectName: "playButton"
+                    size: transport.buttonSize
                     variant: "filled"
                     iconName: root.playing ? "pause" : "play_arrow"
                     enabled: !!root.activePlayer?.canTogglePlaying
@@ -317,6 +338,8 @@ DesktopPluginComponent {
 
                 DIconButton {
                     objectName: "nextButton"
+                    size: transport.buttonSize
+                    visible: !transport.playOnly
                     iconName: "skip_next"
                     iconColor: Theme.primary
                     enabled: !!root.activePlayer?.canGoNext
@@ -325,42 +348,73 @@ DesktopPluginComponent {
                 }
             }
 
-            DSeekbar {
-                id: seekbar
-                objectName: "seekbar"
-                width: parent.width
-                height: 20
-                activePlayer: root.activePlayer
-                stableLength: root.trackLength
-                visible: root.trackLength > 0
-            }
-
             Item {
-                width: parent.width
-                height: elapsed.implicitHeight
-                visible: seekbar.visible
+                id: progress
+                y: transport.y + transport.height + (root.strip ? 0 : Theme.spacingXS)
+                width: panel.width
+                height: times.visible ? times.y + times.height : seekbar.height
+                visible: root.trackLength > 0
 
-                StyledText {
-                    id: elapsed
-                    objectName: "elapsedLabel"
-                    anchors.left: parent.left
-                    text: MediaFormat.formatTime(seekbar.value * root.trackLength)
-                    font.pixelSize: Theme.fontSizeSmall
-                    font.features: {
-                        "tnum": 1
-                    }
-                    color: Theme.surfaceVariantText
+                DSeekbar {
+                    id: seekbar
+                    objectName: "seekbar"
+                    width: parent.width
+                    height: 20
+                    activePlayer: root.activePlayer
+                    stableLength: root.trackLength
+                    // It animates and asks for the position on its own while it is visible.
+                    visible: !cover.covered
                 }
 
-                StyledText {
-                    objectName: "lengthLabel"
-                    anchors.right: parent.right
-                    text: MediaFormat.formatTime(root.trackLength)
-                    font.pixelSize: Theme.fontSizeSmall
-                    font.features: {
-                        "tnum": 1
+                // A still copy of the seekbar, in case the window is translucent.
+                Item {
+                    anchors.fill: seekbar
+                    visible: cover.covered
+
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width
+                        height: 2
+                        color: Theme.withAlpha(Theme.primary, 0.28)
                     }
-                    color: Theme.surfaceVariantText
+
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width * seekbar.value
+                        height: 2
+                        color: Theme.primary
+                    }
+                }
+
+                Item {
+                    id: times
+                    y: seekbar.height + (root.strip ? 0 : Theme.spacingXS)
+                    width: parent.width
+                    height: elapsed.implicitHeight
+                    visible: !root.strip || content.height >= transport.height + y + height
+
+                    StyledText {
+                        id: elapsed
+                        objectName: "elapsedLabel"
+                        anchors.left: parent.left
+                        text: MediaFormat.formatTime(seekbar.value * root.trackLength)
+                        font.pixelSize: Theme.fontSizeSmall
+                        font.features: {
+                            "tnum": 1
+                        }
+                        color: Theme.surfaceVariantText
+                    }
+
+                    StyledText {
+                        objectName: "lengthLabel"
+                        anchors.right: parent.right
+                        text: MediaFormat.formatTime(root.trackLength)
+                        font.pixelSize: Theme.fontSizeSmall
+                        font.features: {
+                            "tnum": 1
+                        }
+                        color: Theme.surfaceVariantText
+                    }
                 }
             }
         }

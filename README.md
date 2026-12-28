@@ -5,8 +5,8 @@
 **A desktop MPRIS player for Dux Shell.**
 
 A [Dux Shell](https://github.com/duxlabs-dev/dux-shell) (DMS, formerly DankMaterialShell)
-desktop widget with spinning album art, playback controls, a seekbar and an
-optional wave background.
+desktop widget with spinning album art, playback controls, a seekbar, animated
+backgrounds and a layout that fits any size.
 
 [![Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbernardopg%2FmediaPlayer%2Fmain%2Fplugin.json&query=%24.version&label=version&color=8B5CF6)](./CHANGELOG.md)
 [![Dux Shell](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbernardopg%2FmediaPlayer%2Fmain%2Fplugin.json&query=%24.requires_dms&label=Dux%20Shell&color=7C3AED)](./docs/installation.md#requirements)
@@ -34,9 +34,12 @@ when nothing is playing.
   and position come from Dux Shell, so the widget agrees with the bar and the
   dash. The plugin starts no processes and makes no network requests. Remote
   album art is downloaded and cached by the shell.
-- **Does no idle work.** There are no polling timers in the plugin. The waves
-  are built once per size and then only moved. Animations pause when
-  playback stops, when the widget is hidden and when *Reduce motion* is on.
+- **Fits any size.** A low card becomes a strip, a wide one puts the art beside the
+  controls, and a tall one puts it on top. Text and buttons grow with the card.
+- **Five animated backgrounds.** Waves, ripples, bubbles, aurora and a spectrum that
+  follows the sound.
+- **Does no idle work.** Animations pause when playback stops, when a window covers
+  the widget, when it is hidden and when *Reduce motion* is on.
 - **Native controls.** Buttons and seekbar are Dux Shell components with theme
   colors and accessible names. A button is disabled when the player does not
   support its action. *Previous* rewinds the track after the first 8 seconds.
@@ -46,11 +49,21 @@ when nothing is playing.
 
 ## 🖼 Gallery
 
-| Album art backdrop | Light theme |
+| Tall card | Low card and spectrum |
 | :---: | :---: |
-| <img src="./assets/backdrop.png" alt="Widget over a blurred copy of the album art" width="420" /> | <img src="./assets/light.png" alt="Widget in the light theme" width="420" /> |
-| **Kept visible when idle** | **Settings page** |
-| <img src="./assets/idle.png" alt="Widget with the text No media playing" width="420" /> | <img src="./assets/settings.png" alt="Settings page with the sections Appearance, Motion and Behavior" width="420" /> |
+| <img src="./assets/tall.png" alt="Tall widget with the album art above the controls" width="300" /> | <img src="./assets/strip.png" alt="Low widget with the title and the buttons in one row" width="420" /><br /><br /><img src="./assets/spectrum.png" alt="Widget with sound bars along the bottom" width="420" /> |
+| **Ripples** | **Bubbles** |
+| <img src="./assets/ripples.png" alt="Widget with rings that spread from the album art" width="420" /> | <img src="./assets/bubbles.png" alt="Widget with bubbles that rise behind the controls" width="420" /> |
+| **Aurora** | **Album art backdrop** |
+| <img src="./assets/aurora.png" alt="Widget with soft lights behind the controls" width="420" /> | <img src="./assets/backdrop.png" alt="Widget over a blurred copy of the album art" width="420" /> |
+| **Light theme** | **Kept visible when idle** |
+| <img src="./assets/light.png" alt="Widget in the light theme" width="420" /> | <img src="./assets/idle.png" alt="Widget with the text No media playing" width="420" /> |
+
+<div align="center">
+
+<img src="./assets/settings.png" alt="Settings page with the sections Appearance, Motion and Behavior" width="560" />
+
+</div>
 
 The colors, the corner radius and the font come from your Dux Shell theme. The track
 and its artwork are made up for these images.
@@ -83,7 +96,9 @@ For a git checkout, a release archive, updates and removal, see
 | Background opacity | 80% | Opacity of the card behind the player. |
 | Border opacity | 100% | Opacity of the album art frame. The card outline follows at a lower strength. |
 | Rotate album art | On | Spins the album art while media is playing. |
-| Wave background | On | Animated waves along the bottom of the card. |
+| Animated background | On | An animation behind the controls while media is playing. |
+| Background style | Waves | Waves, spectrum, ripples, bubbles or aurora. |
+| Pause behind windows | On | Stops the animations while a window covers the widget. |
 | Album art backdrop | Off | A blurred copy of the album art behind the player. |
 | Hide when idle | On | Hides the widget when no media is playing. Off shows "No media playing" instead. |
 
@@ -96,7 +111,8 @@ options that affect the widget.
 - Dux Shell **2.0.0** or newer.
 - A media player that publishes MPRIS on the session bus.
 
-There are no other dependencies. Coming from 1.x? See
+The *Spectrum* style follows the sound when [cava](https://github.com/karlstav/cava)
+is installed. There are no other dependencies. Coming from 1.x? See
 [Upgrading from 1.x](./docs/installation.md#upgrading-from-1x).
 
 ## 📚 Documentation

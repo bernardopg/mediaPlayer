@@ -24,7 +24,19 @@ PRIVATE_BUS = "MEDIA_PLAYER_SCREENSHOT_BUS"
 SCALE = 3
 # Each language is one run, because the shell reads it at startup.
 SCENES = {
-    "en": ["screenshot", "backdrop", "light", "idle", "settings"],
+    "en": [
+        "screenshot",
+        "backdrop",
+        "light",
+        "idle",
+        "tall",
+        "strip",
+        "spectrum",
+        "ripples",
+        "bubbles",
+        "aurora",
+        "settings",
+    ],
     "pt": ["settings.pt-BR"],
 }
 LOCALES = {"en": "en_US.UTF-8", "pt": "pt_BR.UTF-8"}
@@ -51,8 +63,24 @@ ShellRoot {
             },
             "idle": {
                 "hideWhenIdle": false
+            },
+            "spectrum": {
+                "backgroundStyle": "spectrum"
+            },
+            "ripples": {
+                "backgroundStyle": "ripples"
+            },
+            "bubbles": {
+                "backgroundStyle": "bubbles"
+            },
+            "aurora": {
+                "backgroundStyle": "aurora"
             }
         })
+    readonly property size size: ({
+            "tall": Qt.size(320, 420),
+            "strip": Qt.size(420, 88)
+        })[scene] ?? Qt.size(420, 210)
 
     Component.onCompleted: {
         DC.Style.theme = Theme;
@@ -90,8 +118,8 @@ ShellRoot {
 
         Item {
             id: desktop
-            width: 480
-            height: 270
+            width: shell.size.width + 60
+            height: shell.size.height + 60
             clip: true
 
             Image {
@@ -114,8 +142,8 @@ ShellRoot {
             MediaPlayerWidget {
                 id: widget
                 anchors.centerIn: parent
-                width: 420
-                height: 210
+                width: shell.size.width
+                height: shell.size.height
             }
         }
 
@@ -176,6 +204,8 @@ def capture(dms, language, scenes):
         path, env = isolated_shell(Path(directory), dms, source)
         locale = LOCALES[language]
         env |= {"LANG": locale, "LC_ALL": locale, "LANGUAGE": "", "QT_SCALE_FACTOR": str(SCALE)}
+        # The spectrum moves on its own, whatever this machine is playing.
+        env["DMS_DISABLE_CAVA"] = "1"
         result = subprocess.run(
             [*quickshell_command(), "--path", str(path), "--no-color"],
             env=env,

@@ -81,10 +81,49 @@ PluginSettings {
         defaultValue: true
     }
 
+    // The key is older than the other styles.
     ToggleSetting {
+        id: background
         settingKey: "showWaves"
-        label: I18n.trFor("mediaPlayer", "Wave background")
-        description: I18n.trFor("mediaPlayer", "Draw animated waves behind the controls while media is playing")
+        label: I18n.trFor("mediaPlayer", "Animated background")
+        description: I18n.trFor("mediaPlayer", "Draw an animation behind the controls while media is playing")
+        defaultValue: true
+    }
+
+    SelectionSetting {
+        settingKey: "backgroundStyle"
+        label: I18n.trFor("mediaPlayer", "Background style")
+        description: I18n.trFor("mediaPlayer", "The spectrum follows the sound when cava is installed")
+        visible: background.value
+        defaultValue: "waves"
+        options: [
+            {
+                "label": I18n.trFor("mediaPlayer", "Waves"),
+                "value": "waves"
+            },
+            {
+                "label": I18n.trFor("mediaPlayer", "Spectrum"),
+                "value": "spectrum"
+            },
+            {
+                "label": I18n.trFor("mediaPlayer", "Ripples"),
+                "value": "ripples"
+            },
+            {
+                "label": I18n.trFor("mediaPlayer", "Bubbles"),
+                "value": "bubbles"
+            },
+            {
+                "label": I18n.trFor("mediaPlayer", "Aurora"),
+                "value": "aurora"
+            }
+        ]
+    }
+
+    ToggleSetting {
+        settingKey: "pauseWhenCovered"
+        label: I18n.trFor("mediaPlayer", "Pause behind windows")
+        description: I18n.trFor("mediaPlayer", "Stop the animations while a window covers the widget, to save power")
         defaultValue: true
     }
 

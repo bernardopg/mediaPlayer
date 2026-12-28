@@ -31,7 +31,7 @@ missing. In CI a missing tool is a failure.
 | `scripts/verify.py` | Manifest fields, permissions and version; forbidden code (`Dank*` components, `Process`, `curl`, `/tmp/`, `I18n.tr`, a fixed install path); timers that never stop; settings keys saved and read on both sides; translation keys and placeholders. |
 | `tests/test_verify.py` | That `verify.py` refuses what it should. |
 | `tests/test_repository.py` | Actions pinned by commit, required checks that match the CI jobs, and every test file run by CI. |
-| `tests/media_format.test.mjs` | The helpers in `MediaFormat.js`. `tests/test-media-format.sh` runs it and requires 100% coverage of that file. |
+| `tests/media_format.test.mjs` | The helpers in `MediaFormat.js` and `parts/Scene.js`. `tests/test-media-format.sh` runs it and requires 100% coverage of both files. |
 | `tests/test-qml-lint.sh` | QML syntax, duplicate ids and duplicate bindings. It does not resolve Dux Shell types. |
 | `tests/test-shell-scripts.sh` | Syntax, executable bit and `shellcheck` for every script. |
 | `tests/test-changelog.sh`, `tests/test-dco.sh` | The two scripts that guard pull requests. |
@@ -53,7 +53,11 @@ running shell. It then:
   *Reduce motion* and with animations turned off;
 - clicks next, pause and previous, and checks that the player received them;
 - changes the settings and checks that the widget applies them;
-- stops the player and checks hiding and the empty state.
+- stops the player and checks hiding and the empty state;
+- resizes the card and checks that nothing overlaps or leaves it in each layout;
+- checks that every background style moves;
+- opens a full screen window and checks that the animations pause. This step is skipped
+  on Hyprland, where the private shell cannot see the windows.
 
 Any QML error in the log fails the test. A small window appears for a few seconds.
 Images are saved to `test-results/`, which git ignores.
@@ -132,7 +136,7 @@ also saved as `coverage/summary.md`, which git ignores. The run fails when:
 
 A multi-line string, heredoc or continued line counts as one statement. A test must
 run the script in `scripts/` itself, with `--root` for a fixture, because a copy is
-not measured. The QML files and `MediaFormat.js` are not part of the number: the
+not measured. The QML files, `MediaFormat.js` and `parts/Scene.js` are not part of the number: the
 smoke test and `tests/test-media-format.sh` cover them.
 
 ## Fuzzing
@@ -142,7 +146,7 @@ check the result, not only that nothing crashes.
 
 | Harness | Target |
 | --- | --- |
-| `fuzz_media_format.js` | `MediaFormat.js`, with values that a player or a settings file can send |
+| `fuzz_media_format.js` | `MediaFormat.js` and `parts/Scene.js`, with values that a player, a settings file, the audio service or the compositor can send |
 | `fuzz_changelog.py` | `scripts/check-changelog` |
 | `fuzz_verify.py` | `scripts/verify.py` |
 | `fuzz_png_decoder.py` | The PNG decoder of the QML smoke test |
@@ -182,7 +186,8 @@ your own hook instead.
 
 ## Screenshots
 
-`scripts/screenshot.py` renders the images in `assets/`: the widget in each state and
+`scripts/screenshot.py` renders the images in `assets/`: the widget in each state,
+layout and background style, and
 the settings page in both languages. It uses the demo track of `tests/fake_mpris.py`
 on a private bus, so the result does not depend on your music, theme or settings. It
 needs what the smoke test needs. Look at every image before you commit it.

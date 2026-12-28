@@ -84,7 +84,7 @@ def check_changelog(root, manifest):
 
 
 def qml_files(root):
-    return sorted(root.glob("*.qml"))
+    return sorted([*root.glob("*.qml"), *root.glob("parts/*.qml")])
 
 
 def block(text, start):

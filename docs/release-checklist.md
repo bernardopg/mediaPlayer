@@ -13,6 +13,8 @@ workflow `release.yml` does the rest.
   an empty `## [Unreleased]` above it.
 - Run `scripts/check-builder-age --update`, which pins the newest fuzzing image that
   is a week old. Dependabot does not update it.
+- If a file changed other than `MediaPlayerWidget.qml` and `MediaPlayerSettings.qml`,
+  see [Updates without a restart](./architecture.md#updates-without-a-restart).
 - If the look changed, run `scripts/screenshot.py` and look at every image.
 - Read the release notes as they will be published:
 

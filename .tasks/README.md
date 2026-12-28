@@ -16,12 +16,3 @@ None of them reports a defect in the code. They are listed under
 - [ ] `CIIBestPractices`: register the project at
       [bestpractices.dev](https://www.bestpractices.dev/), answer the
       questionnaire and add the badge to both READMEs. Only the owner can do it.
-
-## Ideas
-
-- [ ] Layout for tall widgets. The player keeps one size and stays in the middle, so
-      a widget that is almost square has a lot of empty card. The art could go on
-      top, or the content could grow with the card.
-- [ ] Pause the animations while a window covers the desktop. Dux Shell keeps
-      rendering the widget then, which costs about 10% of a processor core on the
-      maintainer's laptop. The widget needs a way to know that it is covered.

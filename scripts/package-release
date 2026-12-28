@@ -63,7 +63,7 @@ PACKAGE="$TMP/$DIST_NAME"
 for required in \
     plugin.json LICENSE README.md CHANGELOG.md \
     MediaPlayerWidget.qml MediaPlayerSettings.qml MediaFormat.js \
-    *.qml *.js translations/*.json; do
+    *.qml *.js parts/*.qml parts/*.js translations/*.json; do
     if [ ! -f "$PACKAGE/$required" ]; then
         printf 'Release archive is missing %s\n' "$required" >&2
         exit 1
