@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """Static checks for the manifest, the QML sources and the translations.
 
-Runs anywhere with Python 3.10+ and no third-party packages.
+Runs anywhere with Python 3.10+ and no third-party packages. --root checks
+another tree, such as an unpacked release or a test fixture.
 """
 
+import argparse
 import json
 import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
 PLUGIN_ID = "mediaPlayer"
 PERMISSIONS = {"settings_read", "settings_write", "process", "network"}
 TYPES = {"widget", "daemon", "launcher", "desktop", "dash", "dashCard", "composite"}
@@ -22,6 +23,7 @@ FORBIDDEN = {
     r"\bcurl\b": "network download (TrackArtService resolves album art)",
     r"\bI18n\.tr\(": "I18n.tr() never reads the plugin's translations/ (use I18n.trFor)",
     r"/tmp/": "writing to /tmp",
+    r"plugins/mediaPlayer\b": "hardcoded install path (use Qt.resolvedUrl)",
 }
 
 errors = []
@@ -31,8 +33,8 @@ def error(message):
     errors.append(message)
 
 
-def check_manifest():
-    path = ROOT / "plugin.json"
+def check_manifest(root):
+    path = root / "plugin.json"
     try:
         manifest = json.loads(path.read_text())
     except (OSError, json.JSONDecodeError) as exc:
@@ -58,25 +60,35 @@ def check_manifest():
         error("plugin.json: requires_dms must be >=2.0.0 or newer (the D* widgets and I18n.trFor)")
     for key in ("component", "settings"):
         target = manifest.get(key)
-        if target and not (ROOT / target).is_file():
+        if target and not (root / target).is_file():
             error(f"plugin.json: {key} {target} does not exist")
     return manifest
 
 
-def check_changelog(manifest):
-    changelog = (ROOT / "CHANGELOG.md").read_text()
+def check_changelog(root, manifest):
+    changelog = (root / "CHANGELOG.md").read_text()
     released = re.findall(r"^## \[(\d+\.\d+\.\d+)\]", changelog, re.M)
     if not released or released[0] != manifest.get("version"):
         error(f"CHANGELOG.md: latest release {released[:1]} does not match plugin.json version {manifest.get('version')}")
 
 
-def qml_files():
-    return sorted(ROOT.glob("*.qml"))
+def qml_files(root):
+    return sorted(root.glob("*.qml"))
 
 
-def check_sources():
+def block(text, start):
+    """Return the text from start, just after a "{", up to its closing brace."""
+    depth = 1
+    for index in range(start, len(text)):
+        depth += {"{": 1, "}": -1}.get(text[index], 0)
+        if depth == 0:
+            return text[start:index]
+    return text[start:]
+
+
+def check_sources(root):
     strings = set()
-    for path in qml_files():
+    for path in qml_files(root):
         text = path.read_text()
         for pattern, reason in FORBIDDEN.items():
             for match in re.finditer(pattern, text):
@@ -87,9 +99,13 @@ def check_sources():
             if match.group(1) != f'"{PLUGIN_ID}"':
                 error(f"{path.name}:{line}: trFor must use the literal plugin id \"{PLUGIN_ID}\"")
             strings.add(match.group(2))
+        # A term that is not a plain literal would skip the catalog check below.
+        for match in re.finditer(r"I18n\.trFor\(\s*[^,]+?\s*,(?!\s*\"(?:[^\"\\]|\\.)*\"\s*[,)])", text):
+            line = text.count("\n", 0, match.start()) + 1
+            error(f"{path.name}:{line}: trFor needs the text as one double-quoted literal")
         # A repeating timer that never stops wakes the shell forever.
-        for match in re.finditer(r"Timer\s*\{(?P<body>[^{}]*)\}", text):
-            body = match.group("body")
+        for match in re.finditer(r"\bTimer\s*\{", text):
+            body = block(text, match.end())
             if re.search(r"running:\s*true\b", body) and re.search(r"repeat:\s*true\b", body):
                 line = text.count("\n", 0, match.start()) + 1
                 error(f"{path.name}:{line}: repeating Timer with running: true")
@@ -100,8 +116,21 @@ def placeholders(text):
     return sorted(re.findall(r"%\d", text))
 
 
-def check_translations(strings):
-    files = sorted((ROOT / "translations").glob("*.json"))
+def check_settings(root, manifest):
+    """Every key the settings page saves must be read by the widget, and back."""
+    try:
+        saved = set(re.findall(r'\bsettingKey:\s*"(\w+)"', (root / manifest["settings"]).read_text()))
+        read = set(re.findall(r"\bpluginData\??\.(\w+)", (root / manifest["component"]).read_text()))
+    except (KeyError, OSError):
+        return  # check_manifest reports a missing file.
+    for key in sorted(saved - read):
+        error(f"{manifest['settings']}: saves {key!r}, which the widget never reads")
+    for key in sorted(read - saved):
+        error(f"{manifest['component']}: reads {key!r}, which the settings never save")
+
+
+def check_translations(root, strings):
+    files = sorted((root / "translations").glob("*.json"))
     if not files:
         error("translations/: no catalogs")
     for path in files:
@@ -124,14 +153,18 @@ def check_translations(strings):
 
 
 def main():
-    manifest = check_manifest()
-    check_changelog(manifest)
-    check_translations(check_sources())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
+    root = parser.parse_args().root.resolve()
+    manifest = check_manifest(root)
+    check_changelog(root, manifest)
+    check_settings(root, manifest)
+    check_translations(root, check_sources(root))
     if errors:
         print("\n".join(errors))
         print(f"verify: {len(errors)} problem(s)")
         return 1
-    print(f"verify: plugin.json, {len(qml_files())} QML files and translations OK")
+    print(f"verify: plugin.json, {len(qml_files(root))} QML files and translations OK")
     return 0
 
 

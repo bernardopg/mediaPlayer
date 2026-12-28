@@ -1,13 +1,16 @@
-// Unit tests for MediaFormat.js. Run with: node --test tests/*.test.mjs
+// Unit tests for MediaFormat.js. Run with: tests/test-media-format.sh
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 
-// The file is a QML JavaScript library; drop the pragma and evaluate it as a script.
-const source = readFileSync(new URL("../MediaFormat.js", import.meta.url), "utf8").replace(/^\.pragma library\s*$/m, "");
+// The file is a QML JavaScript library: turn the pragma into a comment of the
+// same length and evaluate the rest as a script. Offsets and the file name must
+// match the file on disk, or the coverage report measures nothing.
+const file = new URL("../MediaFormat.js", import.meta.url);
+const source = readFileSync(file, "utf8").replace(/^\.p(?=ragma library)/, "//");
 const MediaFormat = {};
-vm.runInNewContext(source, MediaFormat);
+vm.runInNewContext(source, MediaFormat, { filename: file.href });
 
 test("formatTime pads seconds", () => {
     assert.equal(MediaFormat.formatTime(0), "0:00");

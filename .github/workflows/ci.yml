@@ -1,0 +1,220 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Keep this distinct from the caller's group when CI runs as a reusable
+  # workflow from release.yml; sharing a group would cancel the caller.
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Release binaries are pinned and checksum-verified.
+env:
+  ACTIONLINT_VERSION: "1.7.12"
+  ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+  SHELLCHECK_VERSION: "v0.12.0"
+  SHELLCHECK_SHA256: "11b3672390576d2dc9d7172d52d51a90f917100b07e0f840a1a96bcc6bc9294e"
+
+# Job names are required status checks: keep .github/repository-rules/main.json
+# in step (tests/test_repository.py compares both).
+jobs:
+  changelog:
+    name: Changelog integrity
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require release notes for the current version
+        run: scripts/check-changelog
+      # The PR author, not the actor who triggered the run: a maintainer who
+      # reruns a Dependabot PR must not change the result.
+      - name: Require a new note from every pull request
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: scripts/check-changelog --base "$BASE_SHA" --author "$PR_AUTHOR"
+      - name: Exercise changelog rejection and release-body contracts
+        run: tests/test-changelog.sh
+
+  dco:
+    name: DCO sign-off
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # Only PR commits are new contributions; main's history predates the DCO.
+      - name: Require Signed-off-by on every PR commit
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: scripts/check-dco "$BASE_SHA" "$HEAD_SHA"
+      - name: Exercise DCO rejection cases
+        run: tests/test-dco.sh
+
+  metadata:
+    name: Metadata
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the manifest, sources, settings and translations
+        run: scripts/verify.py
+      - name: Check that the workflows, rules and tests agree
+        run: python3 -m unittest -v tests/test_repository.py
+
+  actionlint:
+    name: Workflow lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install actionlint (verified checksum)
+        run: |
+          TARBALL="/tmp/actionlint.tar.gz"
+          curl -fsSL --retry 3 --max-time 120 \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" \
+            -o "$TARBALL"
+          echo "${ACTIONLINT_SHA256}  ${TARBALL}" | sha256sum --check --strict
+          tar -xzf "$TARBALL" -C /tmp actionlint
+      - name: Run actionlint
+        run: /tmp/actionlint -color
+
+  packaging:
+    name: Release packaging
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and validate installable archives
+        run: scripts/package-release
+      - name: Exercise incomplete archive rejection
+        run: tests/test-package-release.sh
+
+  shell:
+    name: Shell scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install shellcheck (verified checksum)
+        run: |
+          TARBALL="/tmp/shellcheck.tar.gz"
+          curl -fsSL --retry 3 --max-time 120 \
+            "https://github.com/koalaman/shellcheck/releases/download/${SHELLCHECK_VERSION}/shellcheck-${SHELLCHECK_VERSION}.linux.x86_64.tar.gz" \
+            -o "$TARBALL"
+          echo "${SHELLCHECK_SHA256}  ${TARBALL}" | sha256sum --check --strict
+          mkdir -p "$RUNNER_TEMP/bin"
+          tar -xzf "$TARBALL" --strip-components=1 -C "$RUNNER_TEMP/bin" "shellcheck-${SHELLCHECK_VERSION}/shellcheck"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Check syntax, executable bits and shellcheck
+        run: |
+          shellcheck --version
+          tests/test-shell-scripts.sh
+
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: MediaFormat.js (100% coverage)
+        run: tests/test-media-format.sh
+      - name: Verification rules
+        run: python3 -m unittest -v tests/test_verify.py
+
+  qml:
+    name: QML lint
+    runs-on: ubuntu-latest
+    # The sources need qmllint from Qt 6.5 or newer, which Arch always has.
+    container: archlinux:base
+    timeout-minutes: 15
+    steps:
+      - name: Install qmllint
+        # Retried: a single flaky Arch mirror read otherwise fails the job.
+        run: |
+          for attempt in 1 2 3; do
+            pacman -Syu --noconfirm git qt6-declarative && exit 0
+            sleep $((attempt * 10))
+          done
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check QML syntax
+        run: tests/test-qml-lint.sh
+
+  # ─── QML runtime ─────────────────────────────────────────────────────────────
+  qml-runtime:
+    name: QML runtime (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    container: archlinux:base
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: minimum
+            dms: 9b413296b16721f7679fb62e624cb1ed2433fa58 # v2.0.0
+          - name: current
+            dms: 52f8e6d44ec9b71078787df55e31fa548709e003 # v2.2.1
+    steps:
+      - name: Install the runtime
+        # Retried: one flaky mirror read otherwise fails the job.
+        run: |
+          for attempt in 1 2 3; do
+            pacman -Syu --noconfirm --needed dbus git mesa python python-gobject quickshell sway && exit 0
+            sleep $((attempt * 10))
+          done
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch DMS
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: duxlabs-dev/dux-shell
+          ref: ${{ matrix.dms }}
+          path: .dms
+          submodules: true
+          persist-credentials: false
+      - name: Run the QML smoke test
+        env:
+          DMS_QML_ROOT: ${{ github.workspace }}/.dms/quickshell
+        run: scripts/ci-smoke
+      - name: Upload logs and screenshots
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: qml-runtime-${{ matrix.name }}
+          path: test-results/
+          if-no-files-found: ignore

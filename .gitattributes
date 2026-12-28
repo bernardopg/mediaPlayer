@@ -1,0 +1,11 @@
+* text=auto eol=lf
+*.png binary
+
+# Development files stay out of the release archives (scripts/package-release).
+/.gitattributes  export-ignore
+/.githooks       export-ignore
+/.github         export-ignore
+/.gitignore      export-ignore
+/AGENTS.md       export-ignore
+/scripts         export-ignore
+/tests           export-ignore

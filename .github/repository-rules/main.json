@@ -1,0 +1,39 @@
+{
+  "name": "main: reviewed delivery and complete changelog",
+  "target": "branch",
+  "enforcement": "active",
+  "bypass_actors": [],
+  "conditions": {"ref_name": {"include": ["refs/heads/main"], "exclude": []}},
+  "rules": [
+    {"type": "deletion"},
+    {"type": "non_fast_forward"},
+    {"type": "pull_request", "parameters": {
+      "required_approving_review_count": 0,
+      "dismiss_stale_reviews_on_push": true,
+      "require_code_owner_review": false,
+      "require_last_push_approval": false,
+      "required_review_thread_resolution": true,
+      "required_reviewers": [],
+      "require_extra_approval_for_unattributed_changes": true,
+      "allowed_merge_methods": ["merge", "squash", "rebase"]
+    }},
+    {"type": "required_status_checks", "parameters": {
+      "strict_required_status_checks_policy": true,
+      "do_not_enforce_on_create": false,
+      "required_status_checks": [
+        {"context": "Changelog integrity", "integration_id": 15368},
+        {"context": "DCO sign-off", "integration_id": 15368},
+        {"context": "Metadata", "integration_id": 15368},
+        {"context": "Workflow lint", "integration_id": 15368},
+        {"context": "Release packaging", "integration_id": 15368},
+        {"context": "Shell scripts", "integration_id": 15368},
+        {"context": "Unit tests", "integration_id": 15368},
+        {"context": "QML lint", "integration_id": 15368},
+        {"context": "QML runtime (minimum)", "integration_id": 15368},
+        {"context": "QML runtime (current)", "integration_id": 15368},
+        {"context": "Secret scan", "integration_id": 15368},
+        {"context": "Workflow security audit", "integration_id": 15368}
+      ]
+    }}
+  ]
+}

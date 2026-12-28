@@ -1,5 +1,21 @@
+# Build and test output
 __pycache__/
-*.pyc
+*.py[cod]
+coverage/
+dist/
 test-results/
+
+# Editors and tools
+*~
+*.sw[op]
+.DS_Store
+.qmlls.ini
+.vscode/
 .claude/
 .headroom/
+.tokensave/
+
+# A core dump holds the whole environment, keys included.
+core
+core.[0-9]*
+*.core

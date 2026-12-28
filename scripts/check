@@ -1,11 +1,33 @@
 #!/bin/sh
-# Full check. --core skips the QML smoke test, which needs Wayland and DMS 2.0.
+# Run every check. --core skips the QML smoke test, which needs Wayland and
+# DMS 2.0; what remains is what CI runs on any machine, without network.
 set -eu
 cd "$(dirname "$0")/.."
-python3 scripts/verify.py
-node --test tests/*.test.mjs
-if [ "${1:-}" = "--core" ]; then
-    echo "Core checks passed; QML runtime deliberately skipped (--core)."
+# Git exports these to hooks; the tests must not act on this repository.
+# shellcheck disable=SC2046
+unset $(git rev-parse --local-env-vars)
+
+step() { printf '\n==> %s\n' "$*"; "$@"; }
+
+step python3 scripts/verify.py
+step python3 scripts/check-changelog
+# On a branch, also check what a pull request to main would be asked for.
+if base="$(git merge-base origin/main HEAD 2>/dev/null)" && [ "$base" != "$(git rev-parse HEAD)" ]; then
+    step scripts/check-changelog --base "$base"
+    step scripts/check-dco "$base"
+fi
+step python3 -m unittest discover -s tests -p 'test_*.py'
+for test in tests/test-*.sh; do
+    step "$test"
+done
+if command -v actionlint >/dev/null; then
+    step actionlint
 else
-    python3 scripts/qml_smoke.py
+    printf '\nSKIPPED: actionlint not found\n'
+fi
+
+if [ "${1:-}" = "--core" ]; then
+    printf '\nCore checks passed; QML runtime deliberately skipped (--core).\n'
+else
+    step python3 scripts/qml_smoke.py
 fi
