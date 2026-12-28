@@ -53,15 +53,35 @@ nada está tocando.
 
 ## 🖼 Galeria
 
-| Cartão alto | Cartão baixo e espectro |
+### Layouts
+
+O layout acompanha o tamanho do cartão. Redimensione o widget e ele escolhe um.
+
+| Alto | Largo e baixo |
 | :---: | :---: |
-| <img src="../assets/tall.png" alt="Widget alto com a capa acima dos controles" width="300" /> | <img src="../assets/strip.png" alt="Widget baixo com o título e os botões na mesma linha" width="420" /><br /><br /><img src="../assets/spectrum.png" alt="Widget com barras de som na parte de baixo" width="420" /> |
-| **Ondulações** | **Bolhas** |
-| <img src="../assets/ripples.png" alt="Widget com anéis que se espalham a partir da capa" width="420" /> | <img src="../assets/bubbles.png" alt="Widget com bolhas que sobem atrás dos controles" width="420" /> |
-| **Aurora** | **Fundo com a capa do álbum** |
-| <img src="../assets/aurora.png" alt="Widget com luzes suaves atrás dos controles" width="420" /> | <img src="../assets/backdrop.png" alt="Widget sobre uma cópia desfocada da capa" width="420" /> |
-| **Tema claro** | **Visível mesmo sem mídia** |
-| <img src="../assets/light.png" alt="Widget no tema claro" width="420" /> | <img src="../assets/idle.png" alt="Widget com o texto No media playing" width="420" /> |
+| <img src="../assets/tall.png" alt="Widget alto com a capa acima dos controles" width="300" /> | <img src="../assets/screenshot.png" alt="Widget largo com a capa ao lado dos controles" width="420" /><br /><br /><img src="../assets/strip.png" alt="Widget baixo com o título e os botões na mesma linha" width="420" /> |
+
+### Fundos animados
+
+Escolha um em *Estilo do fundo*. As imagens acima mostram *Ondas*, o padrão.
+
+| Espectro | Ondulações |
+| :---: | :---: |
+| <img src="../assets/spectrum.png" alt="Widget com barras de som na parte de baixo" width="420" /> | <img src="../assets/ripples.png" alt="Widget com anéis que se espalham a partir da capa" width="420" /> |
+| **Bolhas** | **Aurora** |
+| <img src="../assets/bubbles.png" alt="Widget com bolhas que sobem atrás dos controles" width="420" /> | <img src="../assets/aurora.png" alt="Widget com luzes suaves atrás dos controles" width="420" /> |
+
+### Outros visuais
+
+| Fundo com a capa do álbum | Tema claro |
+| :---: | :---: |
+| <img src="../assets/backdrop.png" alt="Widget sobre uma cópia desfocada da capa" width="420" /> | <img src="../assets/light.png" alt="Widget no tema claro" width="420" /> |
+
+| Visível mesmo sem mídia |
+| :---: |
+| <img src="../assets/idle.png" alt="Widget com o texto No media playing" width="420" /> |
+
+### Página de configurações
 
 <div align="center">
 

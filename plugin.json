@@ -3,7 +3,7 @@
     "id": "mediaPlayer",
     "name": "Media Player",
     "description": "Desktop MPRIS player with spinning album art, playback controls, a seekbar, animated backgrounds and a layout that fits any size.",
-    "version": "2.0.1",
+    "version": "2.1.0",
     "author": "bernardopg",
     "license": "MIT",
     "icon": "music_note",

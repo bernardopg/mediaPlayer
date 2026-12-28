@@ -49,7 +49,7 @@ printf '## 1.0.0\n- One change.\n## [1.0.0]\n- Another change.\n' > "$TMP/CHANGE
 reject 'duplicate version sections'
 printf '## [Unreleased]\n- Fix the seekbar gesture.\n## [1.0.0] - 2026-09-30\n- Initial working release.\n' > "$TMP/CHANGELOG.md"
 check --base HEAD >/dev/null
-printf '## [Unreleased]\n\n## 1.1.0 - 2026-09-30\n- See [setup](./docs/setup.md) and [usage](docs/usage.md).\n- Keep [external](https://example.invalid/x) and [anchor](#section).\n\n## 1.0.0\n- Initial working release.\n' > "$TMP/CHANGELOG.md"
+printf '## [Unreleased]\n\n## 1.1.0 - 2026-09-30\n- See [setup](./docs/setup.md) and [usage](docs/usage.md).\n- Keep [external](https://example.invalid/x) and [anchor](#section).\n\n| ![Low card](./assets/strip.png) | ![Remote](https://example.invalid/y.png) |\n\n## 1.0.0\n- Initial working release.\n' > "$TMP/CHANGELOG.md"
 printf '{"version":"1.1.0"}\n' > "$TMP/plugin.json"
 check --base HEAD >/dev/null
 check --notes --repository example/plugin --tag v1.1.0 > "$TMP/notes"
@@ -60,6 +60,9 @@ notes = Path(sys.argv[1]).read_text()
 # Emitted Markdown is the release-body protocol, not implementation source.
 assert 'https://github.com/example/plugin/blob/v1.1.0/docs/setup.md' in notes
 assert 'https://github.com/example/plugin/blob/v1.1.0/docs/usage.md' in notes
+# An image must point at the file, not at the page that shows it.
+assert '![Low card](https://github.com/example/plugin/raw/v1.1.0/assets/strip.png)' in notes
+assert '![Remote](https://example.invalid/y.png)' in notes
 assert 'https://example.invalid/x' in notes and '](#section)' in notes
 assert 'Initial working release.' not in notes
 PY
