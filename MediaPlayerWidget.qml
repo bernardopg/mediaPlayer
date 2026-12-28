@@ -79,17 +79,22 @@ DesktopPluginComponent {
             visible: root.showArtBackdrop && root.hasMedia
         }
 
-        Rectangle {
+        // Clipping ignores radius, so the waves need a mask to follow the rounded
+        // corners. The shape is as tall as the card because a Rectangle caps its
+        // radius at half its height, and the wave strip can be too short for it.
+        Item {
             id: waveMask
-            width: waves.width
-            height: waves.height
-            topLeftRadius: 0
-            topRightRadius: 0
-            bottomLeftRadius: card.radius
-            bottomRightRadius: card.radius
-            color: "white"
+            anchors.fill: waves
             visible: false
-            layer.enabled: true
+            layer.enabled: waves.visible
+
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                height: card.height
+                radius: card.radius
+            }
         }
 
         Item {
@@ -100,10 +105,12 @@ DesktopPluginComponent {
             height: parent.height * 0.3
             visible: root.showWaves && root.hasMedia
             opacity: root.playing ? 1 : 0.35
-            layer.enabled: true
+            layer.enabled: visible
             layer.effect: MultiEffect {
                 maskEnabled: true
                 maskSource: waveMask
+                maskThresholdMin: 0.5
+                maskSpreadAtMin: 1
             }
 
             Behavior on opacity {

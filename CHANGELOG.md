@@ -8,9 +8,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
-- Wave background strips now respect the card's rounded bottom corners instead
-  of poking out as sharp 90° edges (`clip: true` on `Rectangle` ignores
-  `radius` in Qt Quick).
+- The wave background follows the card's rounded bottom corners at any corner
+  radius and widget size instead of poking out as sharp 90° edges
+  ([#6](https://github.com/bernardopg/mediaPlayer/pull/6), by
+  [@buraakkcayir](https://github.com/buraakkcayir)).
 
 ### Removed
 
