@@ -24,8 +24,12 @@ rm -f \
     "$DIST_DIR/${DIST_NAME}.tar.gz" \
     "$DIST_DIR/${DIST_NAME}.sha256"
 
-git archive --format=zip --prefix="${DIST_NAME}/" -o "$DIST_DIR/${DIST_NAME}.zip" HEAD
-git archive --format=tar --prefix="${DIST_NAME}/" HEAD | gzip -9n > "$DIST_DIR/${DIST_NAME}.tar.gz"
+# Development files stay out of the archives. export-ignore in .gitattributes would
+# also strip them from GitHub's own tarballs, which OpenSSF Scorecard reads.
+DEVELOPMENT=(.gitattributes .githooks .github .gitignore AGENTS.md scripts tests)
+FILES=(. "${DEVELOPMENT[@]/#/:(exclude)}")
+git archive --format=zip --prefix="${DIST_NAME}/" -o "$DIST_DIR/${DIST_NAME}.zip" HEAD "${FILES[@]}"
+git archive --format=tar --prefix="${DIST_NAME}/" HEAD "${FILES[@]}" | gzip -9n > "$DIST_DIR/${DIST_NAME}.tar.gz"
 
 (
     cd "$DIST_DIR"
@@ -65,9 +69,9 @@ for required in \
         exit 1
     fi
 done
-for development in .github .githooks scripts tests; do
+for development in "${DEVELOPMENT[@]}"; do
     if [ -e "$PACKAGE/$development" ]; then
-        printf 'Release archive contains %s; mark it export-ignore in .gitattributes\n' "$development" >&2
+        printf 'Release archive contains %s\n' "$development" >&2
         exit 1
     fi
 done

@@ -48,9 +48,9 @@ for file in MediaFormat.js MediaPlayerSettings.qml translations/pt.json LICENSE;
 done
 
 repo="$(fixture development-files)"
-sed -i '/^\/tests/d' "$repo/.gitattributes"
+sed -i 's/^FILES=.*/FILES=(.)/' "$repo/scripts/package-release"
 commit "$repo" -a
-refuse "$repo" 'Release archive contains tests'
+refuse "$repo" 'Release archive contains .gitattributes'
 
 repo="$(fixture uncommitted-version)"
 sed -i "s/\"version\": \"$VERSION\"/\"version\": \"99.0.0\"/" "$repo/plugin.json"
