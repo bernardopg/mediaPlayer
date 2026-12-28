@@ -17,9 +17,15 @@ scripts/check-changelog    Changelog rules and release notes
 scripts/check-dco          Signed-off-by on every commit
 scripts/package-release    Release archives from HEAD, into dist/
 scripts/qml_smoke.py       Runs the widget with the real DMS modules
+scripts/coverage           Statement coverage of scripts/; needs kcov and coverage.py
+scripts/coverage-report    Its rules: minimum, unlisted scripts and README badge
+scripts/render-contributors  Contributor grid in both READMEs; needs gh
+scripts/check-builder-age  Refuses a fuzzing image younger than a week
 scripts/ci-smoke           The same in a headless sway, for CI
 scripts/screenshot.py      Renders assets/screenshot.png
 tests/fake_mpris.py        The fake player used by the smoke test
+tests/coverage-exclude.txt What coverage leaves out, with reasons
+tests/fuzz/                Fuzz harnesses; tests/fuzz/run starts them all
 tests/test-*.sh            Shell tests, each one also run by ci.yml
 tests/test_*.py            Python tests, each one also run by ci.yml
 tests/media_format.test.mjs  Unit tests for MediaFormat.js

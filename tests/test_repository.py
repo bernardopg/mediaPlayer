@@ -19,7 +19,8 @@ class RepositoryTest(unittest.TestCase):
             for action in re.findall(r"^\s*(?:- )?uses: (.+)$", text, re.M):
                 with self.subTest(workflow=name, action=action):
                     if not action.startswith("./"):
-                        self.assertRegex(action, r"^[\w./-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$")
+                        # ClusterFuzzLite publishes only the tag v1.
+                        self.assertRegex(action, r"^[\w./-]+@[0-9a-f]{40} # v\d+(\.\d+\.\d+)?$")
 
     def test_required_checks_are_the_ci_and_security_jobs(self):
         # A required check that no job reports blocks every pull request, and a

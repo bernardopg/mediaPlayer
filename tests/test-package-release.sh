@@ -10,21 +10,20 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 VERSION="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' "$ROOT/plugin.json")"
 NAME="mediaPlayer-v$VERSION"
 
-# commit REPO [OPTION]: commit the index; -a adds changed files.
-commit() { git -C "$1" -c user.name=Fixture -c user.email=fixture@example.invalid -c commit.gpgSign=false commit -qm fixture "${@:2}"; }
-# fixture NAME: a repository holding the tracked and new files of this one.
+# commit REPO: commit the index.
+commit() { git -C "$1" -c user.name=Fixture -c user.email=fixture@example.invalid -c commit.gpgSign=false commit -qm fixture; }
+# The tracked and new files of this repository, copied once.
+while IFS= read -r -d '' file; do
+    [ ! -f "$ROOT/$file" ] || printf '%s\0' "$file"
+done < <(git -C "$ROOT" ls-files -z --cached --others --exclude-standard) > "$TMP/files"
+git init -q "$TMP/original"
+tar -C "$ROOT" --null -T "$TMP/files" -cf - | tar -C "$TMP/original" -xf -
+git -C "$TMP/original" add --pathspec-from-file="$TMP/files" --pathspec-file-nul
+commit "$TMP/original"
+# fixture NAME: a throwaway copy of that repository.
 fixture() {
-    local repo="$TMP/$1" file
-    git init -q "$repo"
-    while IFS= read -r -d '' file; do
-        [ -f "$ROOT/$file" ] || continue
-        mkdir -p "$repo/$(dirname "$file")"
-        cp -p "$ROOT/$file" "$repo/$file"
-        printf '%s\0' "$file"
-    done < <(git -C "$ROOT" ls-files -z --cached --others --exclude-standard) > "$TMP/files"
-    git -C "$repo" add --pathspec-from-file="$TMP/files" --pathspec-file-nul
-    commit "$repo"
-    printf '%s' "$repo"
+    cp -R "$TMP/original" "$TMP/$1"
+    printf '%s' "$TMP/$1"
 }
 # refuse REPO MESSAGE [TAG]: packaging fails and says why.
 refuse() {
@@ -47,10 +46,19 @@ for file in MediaFormat.js MediaPlayerSettings.qml translations/pt.json LICENSE;
     refuse "$repo" "Release archive is missing $file"
 done
 
+# The last check must notice development files that the exclusions let through,
+# so a git shim drops the exclusions.
 repo="$(fixture development-files)"
-sed -i 's/^FILES=.*/FILES=(.)/' "$repo/scripts/package-release"
-commit "$repo" -a
-refuse "$repo" 'Release archive contains .gitattributes'
+REAL_GIT="$(command -v git)"
+mkdir -p "$TMP/keep-all"
+cat > "$TMP/keep-all/git" <<SH
+#!/usr/bin/env bash
+args=()
+for arg in "\$@"; do case "\$arg" in ':(exclude)'*) ;; *) args+=("\$arg") ;; esac; done
+exec "$REAL_GIT" "\${args[@]}"
+SH
+chmod +x "$TMP/keep-all/git"
+PATH="$TMP/keep-all:$PATH" refuse "$repo" 'Release archive contains .clusterfuzzlite'
 
 repo="$(fixture uncommitted-version)"
 sed -i "s/\"version\": \"$VERSION\"/\"version\": \"99.0.0\"/" "$repo/plugin.json"
@@ -61,7 +69,6 @@ refuse "$repo" "Archived plugin.json version is $VERSION but the working tree sa
 # git archive never writes one, so a git shim adds it to both archives.
 repo="$(fixture stray-entry)"
 mkdir -p "$TMP/shim"
-REAL_GIT="$(command -v git)"
 cat > "$TMP/shim/git" <<SH
 #!/usr/bin/env bash
 case " \$* " in

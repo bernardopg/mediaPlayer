@@ -1,0 +1,11 @@
+# What scripts/coverage leaves out, each with its reason: PATH REASON.
+# Every other file in scripts/ must be run by a test, and every other suite in
+# tests/ is measured. scripts/coverage-report refuses a path that no longer exists.
+scripts/ci-smoke starts a sway compositor; the QML runtime jobs run it
+scripts/qml_smoke.py needs a compositor and Dux Shell; the QML runtime jobs run it
+scripts/screenshot.py needs a compositor, Dux Shell and a playing track
+
+tests/test-media-format.sh runs no script; Node measures MediaFormat.js and requires 100%
+tests/test-qml-lint.sh runs no script; it reads the QML files
+tests/test-shell-scripts.sh runs no script; it only parses them
+tests/test_repository.py runs no script; it reads the workflows and the rules

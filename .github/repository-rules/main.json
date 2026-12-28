@@ -28,9 +28,11 @@
         {"context": "Release packaging", "integration_id": 15368},
         {"context": "Shell scripts", "integration_id": 15368},
         {"context": "Unit tests", "integration_id": 15368},
+        {"context": "Statement coverage", "integration_id": 15368},
         {"context": "QML lint", "integration_id": 15368},
         {"context": "QML runtime (minimum)", "integration_id": 15368},
         {"context": "QML runtime (current)", "integration_id": 15368},
+        {"context": "Fuzz parsers and helpers", "integration_id": 15368},
         {"context": "Secret scan", "integration_id": 15368},
         {"context": "Workflow security audit", "integration_id": 15368}
       ]

@@ -34,10 +34,12 @@ compare them with the live rules after any change.
 | Release packaging | `ci.yml` |
 | Shell scripts | `ci.yml` |
 | Unit tests | `ci.yml` |
+| Statement coverage | `ci.yml` |
 | QML lint | `ci.yml` |
 | QML runtime (minimum) | `ci.yml` |
 | QML runtime (current) | `ci.yml` |
 | Secret scan | `security.yml` |
+| Fuzz parsers and helpers | `security.yml` |
 | Workflow security audit | `security.yml` |
 
 Only results from GitHub Actions count (integration ID 15368). What each one does
@@ -56,7 +58,8 @@ in releases.
   and that version has its own section with real content.
 - **Release:** the tag matches `plugin.json`, and the version's section becomes the
   release notes.
-- **Exempt:** Dependabot pull requests that only change workflow files.
+- **Exempt:** Dependabot pull requests that only change workflow files, the locked
+  fuzzers in `tests/fuzz/` or `.clusterfuzzlite/Dockerfile`.
 
 ## Release tags
 

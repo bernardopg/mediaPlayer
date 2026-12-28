@@ -28,6 +28,8 @@ All notable changes to this project are documented here. The format follows
   `dms`, and no longer writes the desktop's color scheme.
 - Every commit in a pull request now needs a `Signed-off-by` line
   (`git commit -s`).
+- The changelog check no longer counts notes hidden in an unclosed comment or code
+  fence, and `scripts/verify.py` reports malformed files instead of crashing.
 
 ### Added
 
@@ -37,6 +39,10 @@ All notable changes to this project are documented here. The format follows
 - Release workflow for signed tags, with checksums and build provenance.
 - Guides for installation, configuration, troubleshooting, architecture and
   releases, a Portuguese README, governance and a code of conduct.
+- Fuzzing of the time, opacity and wave helpers and of the scripts that check
+  pull requests, with ClusterFuzzLite.
+- Statement coverage of `scripts/`, at least 97%, shown in the README.
+- A generated contributor grid in both READMEs (`scripts/render-contributors`).
 
 ## [2.0.0] - 2026-10-28
 

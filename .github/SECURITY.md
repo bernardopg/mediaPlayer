@@ -87,7 +87,9 @@ git verify-tag "v$VERSION"
   [OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/bernardopg/mediaPlayer).
 - Workflows with read-only permissions by default, actions pinned to a commit, and
   an audit with zizmor.
-- Dependabot updates for the actions, seven days after a release at the earliest.
+- Dependabot updates for the actions, the fuzzers and the fuzzing image, seven days
+  after a release at the earliest.
+- Fuzzing of the widget's helpers and of the scripts that check pull requests.
 - `scripts/verify.py` refuses `Process`, `curl` and `/tmp/` in the QML files.
 - Protected `main` branch and release tags, described in
   [Repository rules](../docs/repository-rules.md).

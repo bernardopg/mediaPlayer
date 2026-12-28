@@ -16,7 +16,7 @@ while IFS= read -r -d '' file; do
     case "$shebang" in *bash | */sh) ;; *) continue ;; esac
     bash -n "$file" || status=1
     scripts+=("$file")
-done < <(git ls-files -z --cached --others --exclude-standard -- scripts tests .githooks)
+done < <(git ls-files -z --cached --others --exclude-standard -- scripts tests .githooks .clusterfuzzlite)
 [ "${#scripts[@]}" -gt 0 ] || { echo "FAIL: no shell scripts found" >&2; exit 1; }
 
 if command -v shellcheck >/dev/null; then
