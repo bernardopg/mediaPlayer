@@ -11,7 +11,7 @@ workflow `release.yml` does the rest.
 - On a branch, set `version` in `plugin.json`. The version lives nowhere else.
 - In `CHANGELOG.md`, rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD` and add
   an empty `## [Unreleased]` above it.
-- If the look changed, run `scripts/screenshot.py` and check the image.
+- If the look changed, run `scripts/screenshot.py` and look at every image.
 - Read the release notes as they will be published:
 
 ```sh

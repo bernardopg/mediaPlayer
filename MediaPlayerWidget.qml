@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Effects
+import QtQuick.Shapes
 import Quickshell.Services.Mpris
 import qs.Common
 import qs.Services
@@ -145,8 +146,9 @@ DesktopPluginComponent {
                     }
                 ]
 
-                // Painted once per size or color change; the loop only moves the strip.
-                delegate: Canvas {
+                // Built once per size; the loop only moves the strip. A Canvas would lose its
+                // paint when the media starts while a window covers the desktop.
+                delegate: Shape {
                     id: wave
                     objectName: "wave"
 
@@ -154,32 +156,28 @@ DesktopPluginComponent {
 
                     property real shift: 0
                     readonly property real period: waves.width / modelData.cycles
-                    readonly property color fill: Theme.withAlpha(Theme.primary, modelData.alpha)
+                    readonly property real amplitude: height * modelData.amplitude
 
                     width: waves.width + period
                     height: waves.height
                     x: -shift * period
-                    renderStrategy: Canvas.Cooperative
+                    preferredRendererType: Shape.CurveRenderer
 
-                    onFillChanged: requestPaint()
-                    onWidthChanged: requestPaint()
-                    onHeightChanged: requestPaint()
+                    ShapePath {
+                        strokeWidth: -1
+                        fillColor: Theme.withAlpha(Theme.primary, wave.modelData.alpha)
 
-                    onPaint: {
-                        const ctx = getContext("2d");
-                        ctx.reset();
-                        if (waves.width <= 0 || height <= 0)
-                            return;
-                        const amplitude = height * modelData.amplitude;
-                        const baseline = amplitude + 2;
-                        ctx.fillStyle = fill;
-                        ctx.beginPath();
-                        ctx.moveTo(0, height);
-                        for (let x = 0; x <= width; x += 4)
-                            ctx.lineTo(x, MediaFormat.waveY(x, waves.width, baseline, amplitude, modelData.cycles, modelData.phase));
-                        ctx.lineTo(width, height);
-                        ctx.closePath();
-                        ctx.fill();
+                        PathPolyline {
+                            path: {
+                                const points = [Qt.point(0, wave.height)];
+                                if (waves.width <= 0 || wave.height <= 0)
+                                    return points;
+                                for (let x = 0; x < wave.width + 4; x += 4)
+                                    points.push(Qt.point(x, MediaFormat.waveY(x, waves.width, wave.amplitude + 2, wave.amplitude, wave.modelData.cycles, wave.modelData.phase)));
+                                points.push(Qt.point(points[points.length - 1].x, wave.height));
+                                return points;
+                            }
+                        }
                     }
 
                     NumberAnimation on shift {
@@ -248,6 +246,9 @@ DesktopPluginComponent {
                 height: width
                 cornerRadius: width / 2
                 artUrl: TrackArtService.resolvedArtUrl
+                // Rotating a finished texture keeps the round edge smooth.
+                layer.enabled: true
+                layer.smooth: true
 
                 NumberAnimation on rotation {
                     id: spin
@@ -292,6 +293,7 @@ DesktopPluginComponent {
 
             Row {
                 id: transport
+                anchors.horizontalCenter: parent.horizontalCenter
                 spacing: Theme.spacingXS
                 topPadding: Theme.spacingXS
 

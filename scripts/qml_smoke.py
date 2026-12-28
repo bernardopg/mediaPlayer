@@ -91,6 +91,12 @@ ShellRoot {
         } : {};
     }
 
+    function offCenter() {
+        const button = find(widget, "playButton");
+        const seekbar = find(widget, "seekbar");
+        return Math.abs(button.mapToItem(seekbar, button.width / 2, 0).x - seekbar.width / 2);
+    }
+
     function click(name) {
         const button = find(widget, name);
         if (!button || !button.visible || !button.enabled)
@@ -210,6 +216,8 @@ ShellRoot {
                     shell.checkMotion();
                     break;
                 }
+                if (length && length.text === "4:24" && shell.offCenter() > 1)
+                    return shell.fail("the buttons are not centered on the seekbar: " + shell.offCenter());
                 if (shell.waitFor(length && length.text === "4:24" && elapsed && elapsed.text !== "0:00" && shell.find(widget, "seekbar").visible, "length and seekbar")) {
                     console.log("SMOKE track ready", MprisController.stableTitle, elapsed.text, length.text);
                     shell.shot("playing-dark");
@@ -223,8 +231,8 @@ ShellRoot {
                 shell.waitFor(widget.height === 150 && Theme.cornerRadius === 32 && widget.backgroundOpacity === 0, "short card with a 32 px radius");
                 break;
             case 5:
-                // The canvases repaint asynchronously after the resize.
-                if (shell.waitFor(shell.waited >= 10, "waves repaint"))
+                // The waves are rebuilt after the resize.
+                if (shell.waitFor(shell.waited >= 10, "waves rebuilt"))
                     shell.shot("wave-corners");
                 break;
             case 6:
@@ -345,6 +353,35 @@ def wayland_display():
     raise SystemExit("no Wayland session found; the QML smoke test needs one")
 
 
+def isolated_shell(target, dms, source):
+    """Writes a shell with the real DMS modules into target; returns its path and environment."""
+    # qs.* resolves relative to this shell; reuse the real modules, not stubs.
+    for child in dms.iterdir():
+        if child.name != "shell.qml":
+            (target / child.name).symlink_to(child)
+    (target / "Plugin").symlink_to(ROOT)
+    path = target / "shell.qml"
+    path.write_text(source)
+    private_runtime = target / "runtime"
+    private_runtime.mkdir(mode=0o700)
+    return path, {
+        **os.environ,
+        "QT_QPA_PLATFORM": "wayland",
+        "WAYLAND_DISPLAY": wayland_display(),
+        "XDG_RUNTIME_DIR": str(private_runtime),
+        "HOME": str(target),
+        "XDG_CONFIG_HOME": str(target / "config"),
+        "XDG_CACHE_HOME": str(target / "cache"),
+        "XDG_DATA_HOME": str(target / "data"),
+        "XDG_STATE_HOME": str(target / "state"),
+        # GPU rendering by default: the art clip and wave seekbar are shaders.
+        "QT_QUICK_BACKEND": os.environ.get("QT_QUICK_BACKEND", ""),
+        # DMS writes its color scheme to dconf, which ignores HOME; keep it in memory.
+        "GSETTINGS_BACKEND": "memory",
+        "QT_LOGGING_RULES": "qml.debug=true",
+    }
+
+
 def alpha_rows(path):
     """Returns the alpha channel of an 8-bit RGBA PNG as rows of bytes."""
     data = path.read_bytes()
@@ -429,35 +466,12 @@ def run():
         if player.stdout.readline().strip() != "FAKE MPRIS READY":
             raise SystemExit("fake MPRIS player did not start")
         with tempfile.TemporaryDirectory(prefix="media-player-qml-") as directory:
-            target = Path(directory)
-            # qs.* resolves relative to this shell; reuse the real modules, not stubs.
-            for child in dms.iterdir():
-                if child.name != "shell.qml":
-                    (target / child.name).symlink_to(child)
-            (target / "Plugin").symlink_to(ROOT)
-            (target / "shell.qml").write_text(SHELL.replace("ARTIFACTS", repr(str(ARTIFACTS))))
-            private_runtime = target / "runtime"
-            private_runtime.mkdir(mode=0o700)
-            env = {
-                **os.environ,
-                "QT_QPA_PLATFORM": "wayland",
-                "WAYLAND_DISPLAY": wayland_display(),
-                "XDG_RUNTIME_DIR": str(private_runtime),
-                "HOME": str(target),
-                "XDG_CONFIG_HOME": str(target / "config"),
-                "XDG_CACHE_HOME": str(target / "cache"),
-                "XDG_DATA_HOME": str(target / "data"),
-                "XDG_STATE_HOME": str(target / "state"),
-                # GPU rendering by default: the art clip and wave seekbar are shaders.
-                "QT_QUICK_BACKEND": os.environ.get("QT_QUICK_BACKEND", ""),
-                # DMS writes its color scheme to dconf, which ignores HOME; keep it in memory.
-                "GSETTINGS_BACKEND": "memory",
-                "QT_LOGGING_RULES": "qml.debug=true",
-            }
+            shell = SHELL.replace("ARTIFACTS", repr(str(ARTIFACTS)))
+            path, env = isolated_shell(Path(directory), dms, shell)
             started = time.monotonic()
             try:
                 result = subprocess.run(
-                    [*quickshell, "--path", str(target / "shell.qml"), "--no-color"],
+                    [*quickshell, "--path", str(path), "--no-color"],
                     env=env,
                     capture_output=True,
                     text=True,

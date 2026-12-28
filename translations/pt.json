@@ -2,11 +2,17 @@
     "Album art backdrop": {
         "Album art backdrop": "Fundo com a capa do álbum"
     },
-    "Background opacity": {
-        "Background opacity": "Opacidade do fundo"
+    "Appearance": {
+        "Appearance": "Aparência"
     },
-    "Border opacity": {
-        "Border opacity": "Opacidade da borda"
+    "Background opacity: %1%": {
+        "Background opacity: %1%": "Opacidade do fundo: %1%"
+    },
+    "Behavior": {
+        "Behavior": "Comportamento"
+    },
+    "Border opacity: %1%": {
+        "Border opacity: %1%": "Opacidade da borda: %1%"
     },
     "Draw animated waves behind the controls while media is playing": {
         "Draw animated waves behind the controls while media is playing": "Desenha ondas animadas atrás dos controles durante a reprodução"
@@ -16,6 +22,9 @@
     },
     "Hide when idle": {
         "Hide when idle": "Ocultar quando ocioso"
+    },
+    "Motion": {
+        "Motion": "Movimento"
     },
     "Next": {
         "Next": "Próxima"
@@ -37,6 +46,12 @@
     },
     "Spin the album art while media is playing": {
         "Spin the album art while media is playing": "Gira a capa do álbum durante a reprodução"
+    },
+    "The card behind the player": {
+        "The card behind the player": "O cartão atrás do player"
+    },
+    "The frame around the album art and the outline of the card": {
+        "The frame around the album art and the outline of the card": "A moldura da capa do álbum e o contorno do cartão"
     },
     "Unknown artist": {
         "Unknown artist": "Artista desconhecido"

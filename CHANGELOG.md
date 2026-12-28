@@ -6,8 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-28
+
 ### Fixed
 
+- The waves no longer stay invisible when the music starts while a window covers
+  the desktop. They are now shapes instead of a painted canvas.
+- The edge of the album art stays smooth while it turns.
 - The wave background follows the card's rounded bottom corners at any corner
   radius and widget size instead of poking out as sharp 90° edges
   ([#6](https://github.com/bernardopg/mediaPlayer/pull/6), by
@@ -20,6 +25,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- The playback buttons are centered on the seekbar instead of on its left end.
+- The settings page groups the options under Appearance, Motion and Behavior, shows
+  the value of each opacity and says what it affects.
+- New screenshots, rendered at three times the size with artwork made for this
+  repository. `scripts/screenshot.py` no longer needs a playing track.
 - Animations read the shell's motion duration instead of an enum that Dux Shell
   2.2 removed, so the album art and the waves move again on 2.2.
 - The waves always travel a full period. When the widget had no final size at

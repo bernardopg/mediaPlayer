@@ -33,6 +33,7 @@ CHANGELOG = "# Changelog\n\n## [2.0.0] - 2026-01-01\n\n- Fixture.\n"
 BAD_LINES = [
     ("DankIcon {{ {0} }}", "deprecated Dank* component"),
     ("Process {{ {0} }}", "spawning processes"),
+    ("Canvas {{ {0} }}", "Canvas loses its paint"),
     ('property string t: "curl {0}"', "network download"),
     ('property string t: I18n.tr("{0}")', "I18n.tr() never reads"),
     ('property string t: "/tmp/{0}"', "writing to /tmp"),

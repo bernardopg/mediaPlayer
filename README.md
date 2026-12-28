@@ -20,7 +20,7 @@ optional wave background.
 
 <br />
 
-<img src="./assets/screenshot.png" alt="Media Player widget with round album art, track title, playback buttons and seekbar" width="620" />
+<img src="./assets/screenshot.png" alt="Media Player widget with round album art, track title, playback buttons and seekbar" width="720" />
 
 </div>
 
@@ -35,7 +35,7 @@ when nothing is playing.
   dash. The plugin starts no processes and makes no network requests. Remote
   album art is downloaded and cached by the shell.
 - **Does no idle work.** There are no polling timers in the plugin. The waves
-  are painted once per size or color and then only moved. Animations pause when
+  are built once per size and then only moved. Animations pause when
   playback stops, when the widget is hidden and when *Reduce motion* is on.
 - **Native controls.** Buttons and seekbar are Dux Shell components with theme
   colors and accessible names. A button is disabled when the player does not
@@ -43,6 +43,17 @@ when nothing is playing.
 - **Long tracks.** Times switch to `h:mm:ss` from one hour up, and the elapsed
   time follows the seekbar while you drag it.
 - **Two languages.** English and Brazilian Portuguese.
+
+## 🖼 Gallery
+
+| Album art backdrop | Light theme |
+| :---: | :---: |
+| <img src="./assets/backdrop.png" alt="Widget over a blurred copy of the album art" width="420" /> | <img src="./assets/light.png" alt="Widget in the light theme" width="420" /> |
+| **Kept visible when idle** | **Settings page** |
+| <img src="./assets/idle.png" alt="Widget with the text No media playing" width="420" /> | <img src="./assets/settings.png" alt="Settings page with the sections Appearance, Motion and Behavior" width="420" /> |
+
+The colors, the corner radius and the font come from your Dux Shell theme. The track
+and its artwork are made up for these images.
 
 ## ⚡ Quick start
 

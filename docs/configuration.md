@@ -14,6 +14,8 @@ apply at once.
 | [Album art backdrop](#album-art-backdrop) | `showArtBackdrop` | `false` | on, off |
 | [Hide when idle](#hide-when-idle) | `hideWhenIdle` | `true` | on, off |
 
+<img src="../assets/settings.png" alt="Settings page of Media Player with the sections Appearance, Motion and Behavior" width="560" />
+
 ### Background opacity
 
 Opacity of the card behind the player. At 0% only the waves, the outline and the

@@ -23,6 +23,7 @@ FORBIDDEN = {
     r"\bcurl\b": "network download (TrackArtService resolves album art)",
     r"\bI18n\.tr\(": "I18n.tr() never reads the plugin's translations/ (use I18n.trFor)",
     r"/tmp/": "writing to /tmp",
+    r"\bCanvas\s*\{": "Canvas loses its paint when a window covers the desktop (use Shape)",
     r"plugins/mediaPlayer\b": "hardcoded install path (use Qt.resolvedUrl)",
 }
 

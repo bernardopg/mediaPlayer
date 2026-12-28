@@ -178,7 +178,9 @@ It runs `scripts/check --core` and, when `gitleaks` is installed, scans the comm
 being pushed. If you already use `core.hooksPath`, call `.githooks/pre-push` from
 your own hook instead.
 
-## Screenshot
+## Screenshots
 
-`scripts/screenshot.py` renders `assets/screenshot.png` from whatever is playing at
-that moment. It uses the real session bus, so start some music first.
+`scripts/screenshot.py` renders the images in `assets/`: the widget in each state and
+the settings page in both languages. It uses the demo track of `tests/fake_mpris.py`
+on a private bus, so the result does not depend on your music, theme or settings. It
+needs what the smoke test needs. Look at every image before you commit it.

@@ -3,7 +3,7 @@
 # tests/ is measured. scripts/coverage-report refuses a path that no longer exists.
 scripts/ci-smoke starts a sway compositor; the QML runtime jobs run it
 scripts/qml_smoke.py needs a compositor and Dux Shell; the QML runtime jobs run it
-scripts/screenshot.py needs a compositor, Dux Shell and a playing track
+scripts/screenshot.py needs a compositor, and Dux Shell; its images are checked by eye
 
 tests/test-media-format.sh runs no script; Node measures MediaFormat.js and requires 100%
 tests/test-qml-lint.sh runs no script; it reads the QML files

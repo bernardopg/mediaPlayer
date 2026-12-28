@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Minimal MPRIS player for the QML smoke test.
+"""Minimal MPRIS player for the QML smoke test and, with --demo, the screenshots.
 
 Owns org.mpris.MediaPlayer2.mediaPlayerSmoke on the session bus it is started
 on (the smoke test gives it a private bus), answers the properties the widget
@@ -22,6 +22,9 @@ OBJECT_PATH = "/org/mpris/MediaPlayer2"
 TRACK_PATH = "/org/mpris/MediaPlayer2/track/1"
 COVER = Path(__file__).resolve().parents[1] / "test-results/cover.png"
 LENGTH_US = 264 * 1_000_000
+# The screenshots show an invented track with artwork drawn for this repository.
+DEMO = "--demo" in sys.argv[1:]
+DEMO_COVER = Path(__file__).resolve().parent / "demo/cover.svg"
 
 INTROSPECTION = """
 <node>
@@ -97,17 +100,17 @@ class Player:
     def __init__(self, connection):
         self.connection = connection
         self.status = "Playing"
-        self.position = 42 * 1_000_000
+        self.position = (112 if DEMO else 42) * 1_000_000
         self.track = 1
 
     def metadata(self):
         return {
             "mpris:trackid": GLib.Variant("o", TRACK_PATH),
             "mpris:length": GLib.Variant("x", LENGTH_US),
-            "xesam:title": GLib.Variant("s", f"Smoke Track {self.track}"),
-            "xesam:artist": GLib.Variant("as", ["Smoke Artist"]),
+            "xesam:title": GLib.Variant("s", "Paper Lanterns" if DEMO else f"Smoke Track {self.track}"),
+            "xesam:artist": GLib.Variant("as", ["Coastal Drift" if DEMO else "Smoke Artist"]),
             "xesam:album": GLib.Variant("s", "Smoke Album"),
-            "mpris:artUrl": GLib.Variant("s", COVER.as_uri()),
+            "mpris:artUrl": GLib.Variant("s", (DEMO_COVER if DEMO else COVER).as_uri()),
         }
 
     def properties(self, interface):
