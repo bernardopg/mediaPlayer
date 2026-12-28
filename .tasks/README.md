@@ -3,18 +3,6 @@
 Open work on this repository, one entry per task. Remove an entry when it is done.
 The history is in the [changelog](../CHANGELOG.md) and in git.
 
-## Waiting for a date
-
-### Merge the ClusterFuzzLite builder update
-
-[#9](https://github.com/bernardopg/mediaPlayer/pull/9), opened by Dependabot on
-2026-12-28, is red on purpose: `scripts/check-builder-age` refuses a builder image
-that is less than seven days old.
-
-- [ ] Once the image is seven days old, run the failed checks again and merge.
-- [ ] If Dependabot replaces the image every week before it is old enough, change
-      its schedule to monthly.
-
 ## Open Scorecard alerts
 
 None of them reports a defect in the code. They are listed under

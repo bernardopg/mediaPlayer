@@ -11,6 +11,8 @@ workflow `release.yml` does the rest.
 - On a branch, set `version` in `plugin.json`. The version lives nowhere else.
 - In `CHANGELOG.md`, rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD` and add
   an empty `## [Unreleased]` above it.
+- Run `scripts/check-builder-age --update`, which pins the newest fuzzing image that
+  is a week old. Dependabot does not update it.
 - If the look changed, run `scripts/screenshot.py` and look at every image.
 - Read the release notes as they will be published:
 

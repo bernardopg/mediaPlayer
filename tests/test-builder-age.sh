@@ -69,4 +69,21 @@ printf 'FROM %s@%s\nFROM %s@%s\n' "$image" "$new" "$image" "$old" > "$file"
 commit >/dev/null
 reject 'a second FROM' 'Expected one digest-pinned' "$third"
 reject 'a branch name as the base' 'full commit SHA' main
+
+# --update pins the newest image that is old enough, whatever the registry's order.
+aged="sha256:$(printf '%064d' 3)"
+REGISTRY="$(jq -nc --arg old "$old" --arg new "$new" --arg aged "$aged" '
+    def at(days): {timeUploadedMs: ((now - days * 86400) * 1000 | floor | tostring)};
+    {manifest: {($old): at(30), ($aged): at(8), ($new): at(1), broken: {timeUploadedMs: "0"}}}')"
+printf '# Builder\nFROM %s@%s\nRUN true\n' "$image" "$old" > "$file"
+gate --update >/dev/null
+printf '# Builder\nFROM %s@%s\nRUN true\n' "$image" "$aged" | diff -u - "$file"
+gate --update >/dev/null
+uploaded "$new" 6
+reject 'an update without an aged builder' 'No builder in the registry' --update
+REGISTRY='unreachable'
+reject 'an update without the registry' 'No builder in the registry' --update
+uploaded "$new" 8
+printf 'FROM %s:latest\n' "$image" > "$file"
+reject 'an update of a builder without a digest' 'Expected a digest-pinned' --update
 echo 'OK: builder quarantine'

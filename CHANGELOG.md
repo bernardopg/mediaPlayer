@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- `scripts/check-builder-age --update` pins the newest fuzzing image that is a week
+  old. Dependabot no longer proposes one that is too young to merge.
+
 ## [2.0.1] - 2026-12-28
 
 ### Fixed
