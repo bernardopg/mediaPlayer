@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Measure which statements of scripts/ the test suites run, and fail below the
+# minimum or when docs/badges.json is out of date (see scripts/coverage-report).
+# usage: scripts/coverage [--write-badge]
+# Needs kcov 44 or newer for the shell scripts and coverage.py for the Python
+# ones: kcov does not follow the Python processes that a test starts.
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+OUT="$ROOT/coverage"
+cd "$ROOT"
+command -v kcov >/dev/null || { echo "kcov is required" >&2; exit 2; }
+python3 -c 'import coverage' 2>/dev/null || { echo "coverage.py is required" >&2; exit 2; }
+
+rm -rf "$OUT"
+mkdir -p "$OUT/runs" "$OUT/python"
+
+# Every Python process started by a suite loads this and records its own data.
+echo 'import coverage; coverage.process_startup()' > "$OUT/python/sitecustomize.py"
+cat > "$OUT/python/coveragerc" <<RC
+[run]
+data_file = $OUT/python/data
+parallel = true
+include = $ROOT/scripts/*
+disable_warnings = no-data-collected
+RC
+# kcov starts a shell script and follows the shells below it. One that mentions
+# Python in its text would go to kcov's Python parser.
+printf '#!/usr/bin/env bash\n"$@"\n' > "$OUT/suite"
+chmod +x "$OUT/suite"
+
+run_suite() {
+    local log="$OUT/runs/${1##*/}.log" status=0 command=("$1")
+    [[ "$1" != *.py ]] || command=(python3 -m unittest "$1")
+    # A suite that hangs fails on its own instead of stalling the job.
+    COVERAGE_PROCESS_START="$OUT/python/coveragerc" PYTHONPATH="$OUT/python${PYTHONPATH:+:$PYTHONPATH}" \
+        timeout 300 kcov --include-path="$ROOT/scripts" --bash-parse-files-in-dir="$ROOT/scripts" \
+        --strip-path="$ROOT" --bash-handle-sh-invocation \
+        "$OUT/runs/${1##*/}" "$OUT/suite" "${command[@]}" </dev/null >"$log" 2>&1 || status=$?
+    if [ "$status" -ne 0 ]; then
+        echo "FAIL (exit $status): $1" >&2
+        tail -n 20 "$log" >&2
+        return 1
+    fi
+    echo "ok   $1"
+}
+
+# All at once: each suite works in its own temporary folder.
+running=()
+for suite in tests/test-*.sh tests/test_*.py; do
+    if [ -f "$suite" ] && ! grep -qF "$suite " tests/coverage-exclude.txt; then
+        run_suite "$suite" &
+        running+=("$!")
+    fi
+done
+failed=0
+for pid in "${running[@]}"; do wait "$pid" || failed=1; done
+[ "$failed" -eq 0 ] || exit 1
+
+kcov --merge --strip-path="$ROOT" "$OUT/merged" "$OUT"/runs/*/ >/dev/null
+python3 -m coverage combine --quiet --rcfile="$OUT/python/coveragerc"
+python3 -m coverage json --quiet --rcfile="$OUT/python/coveragerc" -o "$OUT/python.json"
+scripts/coverage-report "$@"

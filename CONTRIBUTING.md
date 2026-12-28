@@ -79,7 +79,7 @@ Every pull request adds a bullet under `## [Unreleased]` in `CHANGELOG.md`, also
 when it only changes docs or tooling. Describe the change as its reader will
 notice it. The **Changelog integrity** check compares the section with the base
 branch and refuses empty headings and placeholders. Pull requests from
-Dependabot that only update workflow actions are exempt.
+Dependabot that only update pinned dependencies are exempt.
 
 ```sh
 scripts/check-changelog --base origin/main
@@ -158,6 +158,13 @@ The **DCO sign-off** check (`scripts/check-dco`) fails a pull request when a
 non-merge commit lacks a `Signed-off-by` trailer for its author's email. To fix
 existing commits, run `git rebase --signoff origin/main` and force-push your
 branch. Commits from GitHub App bots such as Dependabot are exempt.
+
+## Contributor credits
+
+The avatar grid in both READMEs is generated and only grows. After a first
+contribution is merged, the **Contributors** workflow shows the update that is
+missing. Run `scripts/render-contributors` on a branch, add a changelog line and
+open a pull request.
 
 ## Releases
 

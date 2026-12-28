@@ -23,3 +23,57 @@ updates:
       github-actions:
         patterns:
           - "*"
+
+  - package-ecosystem: "pip"
+    directory: "/tests/fuzz"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "America/Sao_Paulo"
+    # Same quarantine as above, for the hash-locked fuzzers.
+    cooldown:
+      default-days: 7
+    labels:
+      - "dependencies"
+      - "area:ci"
+    commit-message:
+      prefix: "ci"
+      include: "scope"
+
+  - package-ecosystem: "npm"
+    directory: "/tests/fuzz"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "America/Sao_Paulo"
+    # Same quarantine as above, for the hash-locked fuzzers.
+    cooldown:
+      default-days: 7
+    labels:
+      - "dependencies"
+      - "area:ci"
+    commit-message:
+      prefix: "ci"
+      include: "scope"
+    groups:
+      fuzz-npm:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "docker"
+    directory: "/.clusterfuzzlite"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "America/Sao_Paulo"
+    # No cooldown here: the registry does not send the date Dependabot needs, so
+    # scripts/check-builder-age refuses a builder until it is a week old.
+    labels:
+      - "dependencies"
+      - "area:ci"
+    commit-message:
+      prefix: "ci"
+      include: "scope"

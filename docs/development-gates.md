@@ -36,6 +36,10 @@ missing. In CI a missing tool is a failure.
 | `tests/test-shell-scripts.sh` | Syntax, executable bit and `shellcheck` for every script. |
 | `tests/test-changelog.sh`, `tests/test-dco.sh` | The two scripts that guard pull requests. |
 | `tests/test-package-release.sh` | That a release archive is complete and free of development files. |
+| `tests/test-check.sh` | That `scripts/check` runs each step and stops at the first failure. |
+| `tests/test-coverage.sh`, `tests/test-coverage-report.sh` | The coverage runner and its rules. The first is skipped without kcov and coverage.py. |
+| `tests/test-render-contributors.sh` | That the contributor grid only grows and leaves out automation accounts. |
+| `tests/test-builder-age.sh` | That a fuzzing image younger than a week is refused. |
 
 ## QML smoke test
 
@@ -80,7 +84,8 @@ as part of a release.
 | Workflow lint | `actionlint` |
 | Release packaging | `scripts/package-release`, `tests/test-package-release.sh` |
 | Shell scripts | `tests/test-shell-scripts.sh` |
-| Unit tests | `tests/test-media-format.sh`, `tests/test_verify.py` |
+| Unit tests | `tests/test-media-format.sh`, `tests/test_verify.py`, and the shell tests of the other scripts |
+| Statement coverage | `tests/test-coverage.sh`, `scripts/coverage` |
 | QML lint | `tests/test-qml-lint.sh` |
 | QML runtime (minimum) | `scripts/ci-smoke` with Dux Shell v2.0.0 |
 | QML runtime (current) | `scripts/ci-smoke` with Dux Shell v2.2.1 |
@@ -93,12 +98,14 @@ Both runtime checks run on Arch Linux with Dux Shell sources pinned to a commit.
 | Check | Runs |
 | --- | --- |
 | Secret scan | gitleaks and TruffleHog over the full history |
+| Fuzz parsers and helpers | `tests/fuzz/run`, `scripts/check-builder-age` |
 | Workflow security audit | zizmor, failing on medium or higher findings |
 
-All twelve are required to merge. See
+All fourteen are required to merge. See
 [Repository rules](./repository-rules.md#required-checks).
 
-Three more run without blocking a merge: CodeQL through GitHub's default setup
+More workflows run without blocking a merge: `cflite.yml` for ClusterFuzzLite,
+`contributors.yml` for the README grid, CodeQL through GitHub's default setup
 (workflows, JavaScript and Python), `scorecard.yml` for the OpenSSF Scorecard, and
 `labeler.yml`, which labels pull requests by path.
 
@@ -108,6 +115,56 @@ To repeat the security checks locally:
 gitleaks git --no-banner --redact .
 GH_TOKEN="$(gh auth token)" zizmor --min-severity=medium .github/workflows
 ```
+
+## Statement coverage
+
+`scripts/coverage` runs the test suites and reports which statements of `scripts/`
+ran. It uses [kcov](https://github.com/SimonKagstrom/kcov) 44 or newer for the shell
+scripts and [coverage.py](https://coverage.readthedocs.io) for the Python ones,
+because kcov does not follow the Python processes that a test starts. The table is
+also saved as `coverage/summary.md`, which git ignores. The run fails when:
+
+- less than 97% of the statements ran;
+- no test runs a script and `tests/coverage-exclude.txt` does not list it with a
+  reason;
+- `docs/badges.json`, which the README badge reads, states another number. Run
+  `scripts/coverage --write-badge` to update it.
+
+A multi-line string, heredoc or continued line counts as one statement. A test must
+run the script in `scripts/` itself, with `--root` for a fixture, because a copy is
+not measured. The QML files and `MediaFormat.js` are not part of the number: the
+smoke test and `tests/test-media-format.sh` cover them.
+
+## Fuzzing
+
+The harnesses in `tests/fuzz/` feed odd input to code that must survive it, and
+check the result, not only that nothing crashes.
+
+| Harness | Target |
+| --- | --- |
+| `fuzz_media_format.js` | `MediaFormat.js`, with values that a player or a settings file can send |
+| `fuzz_changelog.py` | `scripts/check-changelog` |
+| `fuzz_verify.py` | `scripts/verify.py` |
+| `fuzz_png_decoder.py` | The PNG decoder of the QML smoke test |
+
+Run all of them for 60 seconds each (Python 3.12 to 3.14 on x86-64 Linux, and
+Node.js):
+
+```sh
+python3 -m venv /tmp/fuzz-venv
+/tmp/fuzz-venv/bin/pip install --no-deps --require-hashes -r tests/fuzz/requirements.txt
+npm --prefix tests/fuzz ci --ignore-scripts
+PYTHON=/tmp/fuzz-venv/bin/python tests/fuzz/run 60
+```
+
+When a harness fails, the log shows the broken rule and the input in Base64. Decode
+it to a file and pass that file to the harness to repeat the failure. Add a normal
+test with the fix.
+
+The required check runs every harness for 90 seconds, and for 15 minutes in the
+weekly run. The **ClusterFuzzLite** workflow runs the Python harnesses too, without
+blocking a merge. Its image is pinned by digest, and `scripts/check-builder-age`
+refuses a new one until it is a week old.
 
 ## Pre-push hook
 

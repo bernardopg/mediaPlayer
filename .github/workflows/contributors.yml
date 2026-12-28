@@ -1,0 +1,56 @@
+name: Contributors
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # A reminder while a new contributor is still missing from the grid.
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  avatars:
+    name: Contributor grid
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Render the grid
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/render-contributors
+      # Report only. main accepts no direct push, and this token may not open a
+      # pull request; one that it opened would not start the required checks.
+      - name: Report a grid that needs an update
+        run: |
+          if git diff --quiet; then
+            echo "The grid lists every contributor."
+            exit 0
+          fi
+          echo "::warning title=Contributor grid::A contributor is missing from the README. The run summary has the change."
+          {
+            cat <<'TEXT'
+          ## A contributor is missing from the README
+
+          Run these commands, add a line under `## [Unreleased]` in `CHANGELOG.md`, then
+          commit with `git commit -s` and open a pull request.
+
+          ```sh
+          git switch -c docs/contributors origin/main
+          scripts/render-contributors
+          ```
+
+          ```diff
+          TEXT
+            git diff
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

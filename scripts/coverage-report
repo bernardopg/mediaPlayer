@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""Report the statement coverage that scripts/coverage measured.
+
+Fails below MINIMUM, when a script is neither run by a test nor listed in
+tests/coverage-exclude.txt, and when the README badge, which reads docs/badges.json,
+states another number. The badge holds the percentage rounded down.
+Writes a table per file to coverage/summary.md.
+
+kcov lists every physical line of a shell script. A multi-line string, a heredoc, a
+continued line and an array belong to the statement that starts them, and Bash never
+traces a line without a command, such as an empty case branch. Those lines count as
+part of the statement above, which ran when any of its lines did.
+"""
+
+import argparse
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+# Not resolved: a test runs this file through a link in a fixture repository.
+ROOT = Path(os.path.abspath(__file__)).parents[1]
+MINIMUM = 97
+
+HEREDOC = re.compile(r"<<(-?)\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\2")
+NO_COMMAND = re.compile(
+    r"\s*(?:\(?[^\s()#;][^()#;]*\)\s*;;"  # empty case branch: pattern) ;;
+    r"|(?:fi|done|esac|\})\s*;;"  # block closed inside a branch
+    r"|(?:done|\})\s*[0-9]*[<>].*)\s*(?:#.*)?"  # block closed with a redirection
+)
+
+
+def continuation_lines(text):
+    """Return the numbers of the lines that continue a statement started earlier."""
+    skip = set()
+    waiting = []  # the closing characters of the open quotes, substitutions and arrays
+    heredocs = []  # (terminator, strip tabs) of the heredocs that start on the next line
+    continued = False
+    for number, line in enumerate(text.split("\n"), start=1):
+        if heredocs and not waiting:
+            skip.add(number)
+            terminator, strip = heredocs[0]
+            if (line.lstrip("\t") if strip else line) == terminator:
+                heredocs.pop(0)
+            continue
+        if waiting or continued or NO_COMMAND.fullmatch(line):
+            skip.add(number)
+        continued = False
+        i = 0
+        while i < len(line):
+            char = line[i]
+            closing = waiting[-1] if waiting else None
+            if char == closing:
+                waiting.pop()
+            elif closing == "'":
+                pass
+            elif char == "\\":
+                continued = i == len(line) - 1
+                i += 1
+            elif line.startswith("$(", i):
+                waiting.append(")")
+                i += 1
+            elif closing == '"':
+                pass
+            elif char in "'\"":
+                waiting.append(char)
+            elif char == "(" and (closing or line[:i].endswith("=")):
+                waiting.append(")")
+            elif char == "#" and (i == 0 or line[i - 1] in " \t;|&("):
+                break
+            elif not closing and (match := HEREDOC.match(line, i)):
+                heredocs.append((match[3], match[1] == "-"))
+                i = match.end() - 1
+            i += 1
+    return skip
+
+
+def shell_statements(text, hits):
+    """Return the first line of each statement, mapped to whether the statement ran."""
+    skip = continuation_lines(text)
+    statements = {}
+    start = None
+    for number, count in sorted((int(number), count) for number, count in hits.items()):
+        if number not in skip:
+            start = number
+            statements[start] = False
+        if start is not None and int(str(count).split("/")[0]) > 0:
+            statements[start] = True
+    return statements
+
+
+def python_statements(report):
+    return dict.fromkeys(report["executed_lines"], True) | dict.fromkeys(report["missing_lines"], False)
+
+
+def excluded():
+    lines = (ROOT / "tests/coverage-exclude.txt").read_text().splitlines()
+    return dict(line.split(" ", 1) for line in lines if line and not line.startswith("#"))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--write-badge", action="store_true", help="store the result in docs/badges.json")
+    write_badge = parser.parse_args().write_badge
+
+    shell = json.loads((ROOT / "coverage/merged/kcov-merged/codecov.json").read_text())["coverage"]
+    python = json.loads((ROOT / "coverage/python.json").read_text())["files"]
+    reasons = excluded()
+    problems = [f"tests/coverage-exclude.txt: {name} does not exist" for name in reasons if not (ROOT / name).is_file()]
+    rows = []
+    covered = total = 0
+    for path in sorted((ROOT / "scripts").rglob("*")):
+        name = path.relative_to(ROOT).as_posix()
+        if name in reasons or not path.is_file() or "__pycache__" in path.parts:
+            continue
+        text = path.read_text()
+        if "python" in text.split("\n", 1)[0]:
+            statements = python_statements(python[name]) if name in python else {}
+        else:
+            statements = shell_statements(text, shell.get(name, {}))
+        ran = sum(statements.values())
+        if not ran:
+            problems.append(f"{name}: no test runs it; add a test, or list it in tests/coverage-exclude.txt with the reason")
+        covered += ran
+        total += len(statements)
+        missing = ", ".join(str(line) for line, hit in sorted(statements.items()) if not hit)
+        percent = 100 * ran / max(len(statements), 1)
+        rows.append(f"| `{name}` | {percent:.2f}% | {ran}/{len(statements)} | {missing} |")
+
+    percent = 100 * covered / max(total, 1)
+    headline = f"Statement coverage: {percent:.2f}% ({covered}/{total} statements, minimum {MINIMUM}%)"
+    summary = [headline, "", "| Script | Coverage | Statements | Lines not run |", "| --- | --- | --- | --- |", *rows]
+    summary += ["", "| Not measured | Reason |", "| --- | --- |"]
+    summary += [f"| `{name}` | {reason} |" for name, reason in reasons.items()]
+    (ROOT / "coverage/summary.md").write_text("\n".join(summary) + "\n")
+    print("\n".join(summary))
+
+    if percent < MINIMUM:
+        problems.append(f"coverage {percent:.2f}% is below the {MINIMUM}% minimum")
+    badges = ROOT / "docs/badges.json"
+    if write_badge:
+        badges.write_text(json.dumps({"coverage": int(percent)}, indent=2) + "\n")
+    elif (stated := json.loads(badges.read_text())["coverage"]) != int(percent):
+        problems.append(f"docs/badges.json says {stated}%, measured {int(percent)}%: run scripts/coverage --write-badge")
+    for problem in problems:
+        print(f"FAIL: {problem}", file=sys.stderr)
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

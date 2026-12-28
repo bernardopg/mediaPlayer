@@ -24,10 +24,19 @@ def section(text, version):
     return text[start + 1:start + 1 + end.start() if end else len(text)].strip()
 
 
+# Fenced snippets and comments, in the order they appear. Like on GitHub, one that is
+# never closed hides the rest. Each start therefore matches at once, so no input makes this slow.
+HIDDEN = re.compile(
+    r"^```[^`\n]*\n.*?(?:^```\s*$|\Z)"
+    r"|^ {0,3}<!--.*?(?:-->|\Z)"
+    r"|<!--(?:(?!<!--)[^\n])*?-->",
+    re.M | re.S,
+)
+
+
 def entries(body):
     # Comments/headings/fenced snippets are not a description of shipped changes.
-    body = re.sub(r"<!--.*?-->", "", body, flags=re.S)
-    body = re.sub(r"^```[^\n]*\n.*?^```\s*$", "", body, flags=re.M | re.S)
+    body = HIDDEN.sub("", body)
     result = set()
     for line in body.splitlines():
         match = re.match(r"\s*[-*]\s+(.+)", line)
@@ -46,17 +55,26 @@ def git(root, *args):
     return subprocess.check_output(["git", "-C", str(root), *args], text=True).strip()
 
 
-def only_bumps_actions(root, base, author):
+# Every file that a Dependabot update in .github/dependabot.yml can change.
+PINS = re.compile(
+    r"\.github/workflows/[^/]+\.ya?ml"
+    r"|\.clusterfuzzlite/Dockerfile"
+    r"|tests/fuzz/(?:requirements\.txt|package\.json|package-lock\.json)"
+)
+
+
+def only_bumps_pins(root, base, author):
     # GitHub reserves the [bot] suffix, so no user can take this login. A PR that
-    # touches anything besides the workflows needs a note, whoever opened it.
+    # touches anything besides the pins needs a note, whoever opened it.
     if author != "dependabot[bot]":
         return False
     changed = git(root, "diff", "--name-only", "--no-renames", base, "HEAD").splitlines()
-    return bool(changed) and all(re.fullmatch(r"\.github/workflows/[^/]+\.ya?ml", path) for path in changed)
+    return bool(changed) and all(PINS.fullmatch(path) for path in changed)
 
 
 def version_of(text):
-    version = json.loads(text).get("version", "")
+    manifest = json.loads(text)
+    version = manifest.get("version") if isinstance(manifest, dict) else None
     if not isinstance(version, str) or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
         raise InvalidChangelog("plugin.json version must be major.minor.patch")
     return version
@@ -66,7 +84,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent)
     parser.add_argument("--base", help="PR base commit/ref: require a substantive new note")
-    parser.add_argument("--author", help="PR author login: a Dependabot PR that only bumps workflow actions needs no note")
+    parser.add_argument("--author", help="PR author login: a Dependabot PR that only bumps pinned dependencies needs no note")
     parser.add_argument("--notes", action="store_true", help="Print the validated current-version section")
     parser.add_argument("--repository", help="owner/repo for rewriting relative Markdown links")
     parser.add_argument("--tag", help="Immutable tag for links; defaults to v<manifest version>")
@@ -79,7 +97,7 @@ def main():
         raise InvalidChangelog(f"CHANGELOG section {version} has no substantive change bullets")
     if args.tag and args.tag != f"v{version}":
         raise InvalidChangelog(f"Tag {args.tag} does not match v{version}")
-    needs_note = bool(args.base) and not only_bumps_actions(root, args.base, args.author)
+    needs_note = bool(args.base) and not only_bumps_pins(root, args.base, args.author)
     if needs_note:
         base_version = version_of(git(root, "show", f"{args.base}:plugin.json"))
         base_text = git(root, "show", f"{args.base}:CHANGELOG.md")
@@ -119,12 +137,12 @@ def main():
             body = re.sub(r"\]\(([^\s)]+)\)", expand_link, body)
         print(body)
     else:
-        print(f"Changelog OK: {version}" + ("; new PR notes validated" if needs_note else "; workflow bumps need no note" if args.base else ""))
+        print(f"Changelog OK: {version}" + ("; new PR notes validated" if needs_note else "; dependency bumps need no note" if args.base else ""))
 
 
 if __name__ == "__main__":
     try:
         main()
-    except (InvalidChangelog, OSError, ValueError, subprocess.CalledProcessError) as error:
+    except (InvalidChangelog, OSError, ValueError, RecursionError, subprocess.CalledProcessError) as error:
         print(f"Changelog validation failed: {error}", file=sys.stderr)
         sys.exit(1)

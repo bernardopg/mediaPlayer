@@ -31,7 +31,7 @@ Everyone follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 transferred the repository to the current maintainer in October 2026.
 
 Contributors are credited in the [README](README.md#-contributors). A credit is not
-removed.
+removed; see [Contributor credits](CONTRIBUTING.md#contributor-credits).
 
 ## Code review
 

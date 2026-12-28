@@ -311,9 +311,8 @@ ERRORS = (
 
 def find_dms():
     override = os.environ.get("DMS_QML_ROOT")
-    runtime = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"))
     candidates = [Path(override)] if override else []
-    candidates += sorted(runtime.glob("dms-shell/*"), key=lambda p: p.stat().st_mtime, reverse=True)
+    candidates += sorted(session_runtime().glob("dms-shell/*"), key=lambda p: p.stat().st_mtime, reverse=True)
     candidates += [Path.home() / ".config/quickshell/dms", Path("/usr/share/quickshell/dms")]
     for path in candidates:
         if (path / "VERSION").exists() and (path / "Modules/Plugins/DesktopPluginComponent.qml").exists():
@@ -330,14 +329,20 @@ def quickshell_command():
     raise SystemExit("quickshell not found: install quickshell, or a dms that has the qs command")
 
 
-def wayland_display(runtime):
+def session_runtime():
+    """Returns the runtime folder of the login session, where the shell keeps its files."""
+    return Path(f"/run/user/{os.getuid()}")
+
+
+def wayland_display():
+    """Returns the absolute socket path, since the test runs with its own XDG_RUNTIME_DIR."""
     display = os.environ.get("WAYLAND_DISPLAY")
-    if not display:
-        sockets = [p for p in runtime.glob("wayland-*") if p.is_socket()]
-        if not sockets:
-            raise SystemExit("no Wayland session found; the QML smoke test needs one")
-        display = sockets[0].name
-    return display if display.startswith("/") else str(runtime / display)
+    if display:
+        return os.path.join(os.environ.get("XDG_RUNTIME_DIR", str(session_runtime())), display)
+    for path in sorted(session_runtime().glob("wayland-*")):
+        if path.is_socket():
+            return str(path)
+    raise SystemExit("no Wayland session found; the QML smoke test needs one")
 
 
 def alpha_rows(path):
@@ -415,7 +420,7 @@ def run():
     corners = ARTIFACTS / "wave-corners.png"
     corners.unlink(missing_ok=True)
     player = subprocess.Popen(
-        [sys.executable, str(ROOT / "tests/fake_mpris.py"), str(ARTIFACTS / "cover.png")],
+        [sys.executable, str(ROOT / "tests/fake_mpris.py")],
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
@@ -431,13 +436,12 @@ def run():
                     (target / child.name).symlink_to(child)
             (target / "Plugin").symlink_to(ROOT)
             (target / "shell.qml").write_text(SHELL.replace("ARTIFACTS", repr(str(ARTIFACTS))))
-            runtime = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"))
             private_runtime = target / "runtime"
             private_runtime.mkdir(mode=0o700)
             env = {
                 **os.environ,
                 "QT_QPA_PLATFORM": "wayland",
-                "WAYLAND_DISPLAY": wayland_display(runtime),
+                "WAYLAND_DISPLAY": wayland_display(),
                 "XDG_RUNTIME_DIR": str(private_runtime),
                 "HOME": str(target),
                 "XDG_CONFIG_HOME": str(target / "config"),
