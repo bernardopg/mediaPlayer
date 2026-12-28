@@ -14,7 +14,7 @@ from pathlib import Path
 PLUGIN_ID = "mediaPlayer"
 PERMISSIONS = {"settings_read", "settings_write", "process", "network"}
 TYPES = {"widget", "daemon", "launcher", "desktop", "dash", "dashCard", "composite"}
-REQUIRED = ("id", "name", "description", "version", "author", "type", "capabilities")
+REQUIRED = ("id", "name", "description", "version", "author", "type", "capabilities", "component", "settings")
 
 # Patterns the registry review flagged in the 1.x code, kept out for good.
 FORBIDDEN = {
@@ -37,9 +37,19 @@ def check_manifest(root):
     path = root / "plugin.json"
     try:
         manifest = json.loads(path.read_text())
-    except (OSError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError) as exc:
         error(f"plugin.json: {exc}")
         return {}
+    if not isinstance(manifest, dict):
+        error("plugin.json: must be an object")
+        return {}
+    permissions = manifest.get("permissions", [])
+    texts = {key: manifest.get(key, "") for key in ("id", "version", "type", "requires_dms", "component", "settings")}
+    texts |= enumerate(permissions if isinstance(permissions, list) else [permissions])
+    for key, value in texts.items():
+        if not isinstance(value, str) or "\0" in value:
+            error(f"plugin.json: {key if isinstance(key, str) else 'permissions'}: unexpected value {value!r}")
+            return {}
     for key in REQUIRED:
         if not manifest.get(key):
             error(f"plugin.json: missing {key}")
@@ -51,7 +61,7 @@ def check_manifest(root):
         error(f"plugin.json: unknown type {manifest.get('type')!r}")
     if not re.fullmatch(r"\d+\.\d+\.\d+", manifest.get("version", "")):
         error("plugin.json: version must be X.Y.Z")
-    unknown = set(manifest.get("permissions", [])) - PERMISSIONS
+    unknown = set(permissions) - PERMISSIONS
     if unknown:
         error(f"plugin.json: permissions not in the DMS schema: {sorted(unknown)}")
     requires = manifest.get("requires_dms", "")
@@ -94,13 +104,17 @@ def check_sources(root):
             for match in re.finditer(pattern, text):
                 line = text.count("\n", 0, match.start()) + 1
                 error(f"{path.name}:{line}: {reason}")
-        for match in re.finditer(r"I18n\.trFor\(\s*([^,]+?)\s*,\s*\"((?:[^\"\\]|\\.)*)\"", text):
+        for match in re.finditer(r"I18n\.trFor\(([^,]*),\s*\"((?:[^\"\\]|\\.)*)\"", text):
             line = text.count("\n", 0, match.start()) + 1
-            if match.group(1) != f'"{PLUGIN_ID}"':
+            if match.group(1).strip() != f'"{PLUGIN_ID}"':
                 error(f"{path.name}:{line}: trFor must use the literal plugin id \"{PLUGIN_ID}\"")
-            strings.add(match.group(2))
+            # The catalogs hold the text itself, so \" and \n must be decoded first.
+            try:
+                strings.add(json.loads(f'"{match.group(2)}"', strict=False))
+            except ValueError:
+                error(f"{path.name}:{line}: trFor text uses an escape that JSON does not have")
         # A term that is not a plain literal would skip the catalog check below.
-        for match in re.finditer(r"I18n\.trFor\(\s*[^,]+?\s*,(?!\s*\"(?:[^\"\\]|\\.)*\"\s*[,)])", text):
+        for match in re.finditer(r"I18n\.trFor\([^,]*,(?!\s*\"(?:[^\"\\]|\\.)*\"\s*[,)])", text):
             line = text.count("\n", 0, match.start()) + 1
             error(f"{path.name}:{line}: trFor needs the text as one double-quoted literal")
         # A repeating timer that never stops wakes the shell forever.
@@ -136,8 +150,11 @@ def check_translations(root, strings):
     for path in files:
         try:
             catalog = json.loads(path.read_text())
-        except json.JSONDecodeError as exc:
+        except ValueError as exc:
             error(f"{path.name}: invalid JSON: {exc}")
+            continue
+        if not isinstance(catalog, dict):
+            error(f"{path.name}: must be an object")
             continue
         keys = set(catalog)
         for missing in sorted(strings - keys):
@@ -146,7 +163,7 @@ def check_translations(root, strings):
             error(f"{path.name}: stale key {stale!r}")
         for term, bucket in catalog.items():
             value = bucket.get(term) if isinstance(bucket, dict) else None
-            if not value:
+            if not value or not isinstance(value, str):
                 error(f"{path.name}: empty translation for {term!r}")
             elif placeholders(value) != placeholders(term):
                 error(f"{path.name}: placeholders differ for {term!r}")

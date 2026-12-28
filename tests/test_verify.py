@@ -4,6 +4,7 @@ import json
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -116,6 +117,31 @@ class VerifyTest(unittest.TestCase):
         ):
             with self.subTest(code=code):
                 self.assert_refused(expected, widget=WIDGET.replace("Item {\n", f"Item {{\n{code}\n", 1))
+
+    def test_unclosed_timer(self):
+        self.assert_refused("Widget.qml:10: repeating Timer", widget=WIDGET + "Timer { running: true; repeat: true\n")
+
+    def test_escaped_text_matches_its_catalog_key(self):
+        text = 'Track "%1"\n'
+        widget = WIDGET.replace('"Track %1"', json.dumps(text))
+        self.assertEqual(self.verify(widget=widget, catalogs={"pt": {text: {text: 'Faixa "%1"'}}}), (0, []))
+        self.assert_refused("an escape that JSON does not have", widget=WIDGET.replace("Item {\n", 'Item {\nt: I18n.trFor("mediaPlayer", "\\x41")\n'))
+
+    def test_unexpected_json_types(self):
+        for change in ({"version": 2}, {"id": None}, {"permissions": 5}, {"permissions": [[]]}, {"component": []}):
+            with self.subTest(change=change):
+                code, problems = self.verify(manifest=change)
+                self.assertEqual(code, 1)
+                self.assertIn("unexpected value", problems[0])
+        self.assertEqual(self.verify(manifest="[]")[1][0], "plugin.json: must be an object")
+        self.assert_refused("pt.json: must be an object", catalogs={"pt": "[]"})
+        self.assert_refused("empty translation for 'Track %1'", catalogs={"pt": {"Track %1": {"Track %1": 5}}})
+
+    def test_hostile_spacing_is_refused_quickly(self):
+        # It took minutes when the pattern had three ways to match a space.
+        start = time.process_time()
+        self.verify(widget=WIDGET + "I18n.trFor(" + " " * 5000)
+        self.assertLess(time.process_time() - start, 5)
 
     def test_reports_the_line(self):
         self.assert_refused("Widget.qml:10: ", widget=WIDGET + "Process { }\n")

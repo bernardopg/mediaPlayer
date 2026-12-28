@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Run every fuzz harness in parallel and fail when one finds a problem.
+# usage: PYTHON=<venv>/bin/python tests/fuzz/run [SECONDS]
+# Needs tests/fuzz/requirements.txt in that Python and `npm ci --ignore-scripts` here.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")"
+SECONDS_EACH="${1:-60}"
+PYTHON="${PYTHON:-python3}"
+OUT="$(mktemp -d)"
+trap 'rm -rf "$OUT"' EXIT
+# libFuzzer ends the process without Python's cleanup, so keep temporary files here.
+export TMPDIR="$OUT"
+
+names=()
+pids=()
+start() {
+    local name="$1"; shift
+    # A hung harness must fail here, with its log, before the CI job is cancelled.
+    timeout --kill-after=10 "$((SECONDS_EACH + 120))" "$@" >"$OUT/$name.log" 2>&1 &
+    names+=("$name")
+    pids+=("$!")
+}
+
+for file in fuzz_*.py; do
+    start "${file%.py}" "$PYTHON" -B "$file" \
+        "-max_total_time=$SECONDS_EACH" -timeout=60 "-artifact_prefix=$OUT/"
+done
+for file in fuzz_*.js; do
+    start "${file%.js}" node node_modules/@jazzer.js/core/dist/cli.js "${file%.js}" --sync -- \
+        "-max_total_time=$SECONDS_EACH" -timeout=60 "-artifact_prefix=$OUT/"
+done
+
+failed=()
+for i in "${!names[@]}"; do
+    name="${names[$i]}"
+    result=0
+    wait "${pids[$i]}" || result=$?
+    # Success also needs the final count: a harness that never ran has found nothing.
+    if [ "$result" -ne 0 ] || ! grep -E '^Done [1-9][0-9]* runs' "$OUT/$name.log"; then
+        failed+=("$name")
+    fi
+    [ -z "${GITHUB_ACTIONS:-}" ] || echo "::group::$name (exit $result)"
+    # The end of the log has the error, and the failing input as Base64.
+    tail -n 60 "$OUT/$name.log" | sed "s/^/$name: /"
+    [ -z "${GITHUB_ACTIONS:-}" ] || echo "::endgroup::"
+done
+if [ "${#failed[@]}" -gt 0 ]; then
+    echo "FAIL: ${failed[*]}" >&2
+    exit 1
+fi
+echo "OK: ${#names[@]} harnesses, $SECONDS_EACH s each"

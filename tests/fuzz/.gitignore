@@ -1,0 +1,7 @@
+# Dependencies, and the inputs libFuzzer saves when a harness fails
+node_modules/
+crash-*
+leak-*
+oom-*
+slow-unit-*
+timeout-*
