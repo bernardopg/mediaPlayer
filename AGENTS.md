@@ -22,8 +22,9 @@ scripts/coverage-report    Its rules: minimum, unlisted scripts and README badge
 scripts/render-contributors  Contributor grid in both READMEs; needs gh
 scripts/check-builder-age  Refuses a fuzzing image younger than a week
 scripts/ci-smoke           The same in a headless sway, for CI
-scripts/screenshot.py      Renders assets/screenshot.png
-tests/fake_mpris.py        The fake player used by the smoke test
+scripts/screenshot.py      Renders the images in assets/
+tests/fake_mpris.py        The fake player of the smoke test and the images
+tests/demo/                Artwork of the demo track in the images
 tests/coverage-exclude.txt What coverage leaves out, with reasons
 tests/fuzz/                Fuzz harnesses; tests/fuzz/run starts them all
 tests/test-*.sh            Shell tests, each one also run by ci.yml
@@ -31,6 +32,7 @@ tests/test_*.py            Python tests, each one also run by ci.yml
 tests/media_format.test.mjs  Unit tests for MediaFormat.js
 docs/                      User and maintainer guides; README.pt-BR.md mirrors README.md
 .github/repository-rules/  Versioned GitHub rulesets
+.tasks/                    Open work, one entry per task
 ```
 
 How the parts work together is in [docs/architecture.md](docs/architecture.md).

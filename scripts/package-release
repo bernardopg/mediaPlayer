@@ -26,7 +26,7 @@ rm -f \
 
 # Development files stay out of the archives. export-ignore in .gitattributes would
 # also strip them from GitHub's own tarballs, which OpenSSF Scorecard reads.
-DEVELOPMENT=(.clusterfuzzlite .gitattributes .githooks .github .gitignore AGENTS.md scripts tests)
+DEVELOPMENT=(.clusterfuzzlite .gitattributes .githooks .github .gitignore .tasks AGENTS.md scripts tests)
 FILES=(. "${DEVELOPMENT[@]/#/:(exclude)}")
 git archive --format=zip --prefix="${DIST_NAME}/" -o "$DIST_DIR/${DIST_NAME}.zip" HEAD "${FILES[@]}"
 git archive --format=tar --prefix="${DIST_NAME}/" HEAD "${FILES[@]}" | gzip -9n > "$DIST_DIR/${DIST_NAME}.tar.gz"
