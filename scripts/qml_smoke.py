@@ -69,10 +69,13 @@ ShellRoot {
 
     function shot(name) {
         grabbing = true;
-        widget.grabToImage(result => {
+        const started = widget.grabToImage(result => {
             result.saveToFile(ARTIFACTS + "/" + name + ".png");
             grabbing = false;
+            waited = 0;
         });
+        if (!started)
+            fail("capture not started: " + name);
     }
 
     // Bare waves on a short card with the largest fixed radius, so any paint
@@ -141,8 +144,11 @@ ShellRoot {
         repeat: true
         running: true
         onTriggered: {
-            if (shell.grabbing)
+            if (shell.grabbing) {
+                if (++shell.waited > 150)
+                    shell.fail("timeout: capture");
                 return;
+            }
             const player = MprisController.activePlayer;
             const length = shell.find(widget, "lengthLabel");
             const elapsed = shell.find(widget, "elapsedLabel");
@@ -316,19 +322,21 @@ def alpha_rows(path):
 def corner_errors(path):
     """Checks that the waves stay inside the card's rounded bottom corners.
 
-    With a 32 px radius the pixel 7 px in from both edges is outside the arc, but
+    With a 32 px radius the point 8 px in from both edges is outside the arc, but
     inside the smaller arc a mask gets when its radius is capped by its own height.
+    Captures are in device pixels, so the insets follow the scale of the 150 px card.
     """
     if not path.exists():
         return [f"{path.name} was not captured"]
     rows = alpha_rows(path)
     width, height = len(rows[0]), len(rows)
     problems = []
-    for inset in (0, 3, 7):
+    for logical in (0, 3, 8):
+        inset = logical * height // 150
         for side, x in (("left", inset), ("right", width - 1 - inset)):
             alpha = rows[height - 1 - inset][x]
             if alpha:
-                problems.append(f"waves leak past the bottom {side} corner, {inset} px in (alpha {alpha})")
+                problems.append(f"waves leak past the bottom {side} corner, {logical} px in (alpha {alpha})")
     if not rows[height - 2][width // 2]:
         problems.append("waves are not painted along the bottom edge")
     return problems
