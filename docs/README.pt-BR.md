@@ -20,7 +20,7 @@ reprodução, barra de progresso e um fundo de ondas opcional.
 
 <br />
 
-<img src="../assets/screenshot.png" alt="Widget Media Player com a capa redonda, o título da faixa, os botões de reprodução e a barra de progresso" width="620" />
+<img src="../assets/screenshot.png" alt="Widget Media Player com a capa redonda, o título da faixa, os botões de reprodução e a barra de progresso" width="720" />
 
 </div>
 
@@ -35,8 +35,7 @@ nada está tocando.
   o painel. O plugin não inicia processos nem faz requisições de rede. Quem
   baixa e guarda as capas remotas é o shell.
 - **Não trabalha à toa.** O plugin não tem timers de consulta periódica. As
-  ondas são desenhadas uma vez para cada tamanho ou cor e depois apenas se
-  movem. As animações param quando a reprodução para, quando o widget está
+  ondas são montadas uma vez para cada tamanho e depois apenas se movem. As animações param quando a reprodução para, quando o widget está
   oculto e quando a opção *Reduzir movimento* está ligada.
 - **Controles nativos.** Os botões e a barra de progresso são componentes do Dux
   Shell, com as cores do tema e nomes acessíveis. Um botão fica desativado
@@ -45,6 +44,17 @@ nada está tocando.
 - **Faixas longas.** A partir de uma hora, os tempos aparecem como `h:mm:ss`, e o
   tempo decorrido acompanha a barra enquanto você a arrasta.
 - **Dois idiomas.** Inglês e português do Brasil.
+
+## 🖼 Galeria
+
+| Fundo com a capa do álbum | Tema claro |
+| :---: | :---: |
+| <img src="../assets/backdrop.png" alt="Widget sobre uma cópia desfocada da capa" width="420" /> | <img src="../assets/light.png" alt="Widget no tema claro" width="420" /> |
+| **Visível mesmo sem mídia** | **Página de configurações** |
+| <img src="../assets/idle.png" alt="Widget com o texto No media playing" width="420" /> | <img src="../assets/settings.pt-BR.png" alt="Página de configurações com as seções Aparência, Movimento e Comportamento" width="420" /> |
+
+As cores, o raio dos cantos e a fonte vêm do seu tema do Dux Shell. A faixa e a capa
+foram inventadas para estas imagens.
 
 ## ⚡ Início rápido
 

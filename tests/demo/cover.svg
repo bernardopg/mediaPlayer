@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b1147"/><stop offset=".45" stop-color="#6b2fa0"/><stop offset=".72" stop-color="#f0657a"/><stop offset="1" stop-color="#ffb86b"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff3c4"/><stop offset="1" stop-color="#ff8f6b"/>
+    </linearGradient>
+    <radialGradient id="glow"><stop offset="0" stop-color="#ffd9a0" stop-opacity=".75"/><stop offset="1" stop-color="#ff8f6b" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#sky)"/>
+  <g fill="#fff"><circle cx="300" cy="210" r="5"/><circle cx="420" cy="130" r="4"/><circle cx="610" cy="170" r="6"/><circle cx="730" cy="270" r="4"/><circle cx="215" cy="350" r="4"/><circle cx="810" cy="390" r="5"/><circle cx="520" cy="80" r="4"/><circle cx="360" cy="320" r="3"/></g>
+  <circle cx="512" cy="520" r="380" fill="url(#glow)"/>
+  <circle cx="512" cy="520" r="190" fill="url(#sun)"/>
+  <path d="M0 610C140 540 250 560 380 620S640 700 780 620 960 560 1024 590V1024H0Z" fill="#a13a86"/>
+  <path d="M0 720C160 640 300 690 440 730S720 760 860 690 980 670 1024 690V1024H0Z" fill="#5f2380"/>
+  <path d="M0 830C180 760 330 800 500 840S800 860 1024 780V1024H0Z" fill="#2a1259"/>
+</svg>
