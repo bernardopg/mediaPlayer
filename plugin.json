@@ -2,7 +2,7 @@
     "$schema": "https://github.com/duxlabs-dev/dux-shell/raw/refs/heads/master/quickshell/PLUGINS/plugin-schema.json",
     "id": "mediaPlayer",
     "name": "Media Player",
-    "description": "Desktop MPRIS player with spinning album art, playback controls, a seekbar and an optional wave background.",
+    "description": "Desktop MPRIS player with spinning album art, playback controls, a seekbar, animated backgrounds and a layout that fits any size.",
     "version": "2.0.1",
     "author": "bernardopg",
     "license": "MIT",

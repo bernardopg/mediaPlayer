@@ -10,6 +10,7 @@ plugin.json                Manifest; the only place that holds the version
 MediaPlayerWidget.qml      The widget
 MediaPlayerSettings.qml    Its settings page
 MediaFormat.js             Pure helpers: time format, percent settings, wave geometry
+parts/                     Background styles, window cover and the helpers in Scene.js
 translations/*.json        One catalog per locale, all with the same keys
 scripts/check              Runs every check; --core skips the QML smoke test
 scripts/verify.py          Manifest, sources, settings keys and translations
@@ -29,7 +30,7 @@ tests/coverage-exclude.txt What coverage leaves out, with reasons
 tests/fuzz/                Fuzz harnesses; tests/fuzz/run starts them all
 tests/test-*.sh            Shell tests, each one also run by ci.yml
 tests/test_*.py            Python tests, each one also run by ci.yml
-tests/media_format.test.mjs  Unit tests for MediaFormat.js
+tests/media_format.test.mjs  Unit tests for MediaFormat.js and parts/Scene.js
 docs/                      User and maintainer guides; README.pt-BR.md mirrors README.md
 .github/repository-rules/  Versioned GitHub rulesets
 .tasks/                    Open work, one entry per task
@@ -59,7 +60,9 @@ Four-space indentation, DMS `D*` components and Theme tokens. Read media state
 from `MprisController`, `TrackArtService` and `DSeekbar`; do not spawn
 processes, download files or write outside the plugin folder. No repeating
 timers that always run and no per-frame repainting; gate animations on
-playback, visibility and `SettingsData.reduceMotion`. Every user-facing string
+playback, visibility, windows on top and `SettingsData.reduceMotion`. A running shell
+does not see a file added to or changed in an existing folder, except the widget and
+the settings page ([why](docs/architecture.md#updates-without-a-restart)). Every user-facing string
 goes through `I18n.trFor("mediaPlayer", ...)` with a literal id and text, and
 every catalog in `translations/` carries the same keys.
 

@@ -6,8 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The layout follows the size of the card: a strip for low cards, the album art beside
+  the controls for wide ones and above them for tall ones. Text and buttons grow with
+  the card, and the widget can be as small as 200 × 84.
+- Four more animated backgrounds: a spectrum that follows the sound, ripples, bubbles
+  and aurora. Choose one under *Background style*.
+- The animations pause while a window covers the widget. *Pause behind windows* turns
+  this off.
+
 ### Changed
 
+- *Wave background* is now called *Animated background*. It keeps its value.
 - `scripts/check-builder-age --update` pins the newest fuzzing image that is a week
   old. Dependabot no longer proposes one that is too young to merge.
 

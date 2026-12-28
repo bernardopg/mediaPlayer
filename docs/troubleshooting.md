@@ -74,7 +74,8 @@ Desktop widgets**.
 
 ## Nothing moves
 
-The album art and the waves move only while media is playing. *Reduce motion* and
+The album art and the background move only while media is playing and no window covers
+the widget. *Reduce motion* and
 turned-off animations in Dux Shell stop them too. See
 [Shell options](./configuration.md#shell-options-that-affect-the-widget).
 

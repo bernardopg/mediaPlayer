@@ -11,6 +11,8 @@ scripts at runtime and no state of its own beyond its settings.
 | `MediaPlayerWidget.qml` | The widget, based on Dux Shell's `DesktopPluginComponent`. |
 | `MediaPlayerSettings.qml` | The settings page, based on `PluginSettings`. |
 | `MediaFormat.js` | Pure helpers: time format, percent settings and wave geometry. |
+| `parts/*.qml` | The background styles, one per file, and `WindowCover.qml`, which tells when windows hide the widget. |
+| `parts/Scene.js` | Pure helpers: layout choice, window cover and spectrum levels. |
 | `translations/*.json` | One catalog per locale. English is the text in the QML files. |
 | `assets/` | The images of the documentation. The plugin registry uses `screenshot.png`. |
 
@@ -44,20 +46,37 @@ A few properties of the root item drive the whole widget:
 - `playing`: the active player is playing.
 - `hidden`: *Hide when idle* is on and there has been no media for 650 ms. The
   delay hides the gap between two tracks.
-- `animate`: the widget is on screen, media is playing and motion is allowed.
+- `animate`: the widget is on screen, no window covers it, media is playing and motion
+  is allowed.
+- `layout`: `strip`, `wide` or `tall`, from the size of the card. The same items serve
+  all three. Only their positions change, so nothing is rebuilt on a resize.
 
 ## Idle cost
 
 - **No polling in the plugin.** `DSeekbar` registers with `MprisController` while
   it is visible. The shell then refreshes the position once per second, and only
-  while the player is playing. The only `Timer` in the widget is the one-shot
-  delay before hiding.
+  while the player is playing. The widget has two `Timer`s: the one-shot delay before
+  hiding, and one that asks Hyprland for the window positions every 2 seconds, only
+  while the widget is covered. Hyprland sends no event when a window is moved by hand.
 - **No repainting per frame.** Each wave is a `Shape` one period wider than the
   card. It is built when its size changes. The animation only moves it, and
   because a whole number of periods fits the card the loop has no seam. It is not a
   `Canvas`, because a `Canvas` that paints while a window covers the desktop stays
   empty.
-- **Animations pause** when `animate` is false.
+- **Ready-made parts.** The other styles move, resize or fade a few rectangles and
+  gradients. None of them paints anything per frame.
+- **Animations pause** when `animate` is false. Behind a window the seekbar, which
+  animates on its own, is replaced by a still copy. On the maintainer's laptop a covered
+  widget went from about 9% of a processor core to less than 1%.
+
+## Updates without a restart
+
+A running shell loads the widget and the settings page again after an update. Qt does
+not look again at anything else: it keeps the list of files of a folder and the contents
+of the other files until the shell restarts. So a new file next to `plugin.json` is "not
+a type", and a changed `MediaFormat.js` stays the old one. A release that adds or
+changes such files must put them in a folder that no release had before, as 2.1 did
+with `parts/`, or tell users to run `dms restart`.
 
 ## Settings
 
