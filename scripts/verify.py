@@ -37,7 +37,7 @@ def check_manifest(root):
     path = root / "plugin.json"
     try:
         manifest = json.loads(path.read_text())
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, RecursionError) as exc:  # deep nesting exhausts the decoder
         error(f"plugin.json: {exc}")
         return {}
     if not isinstance(manifest, dict):
@@ -150,7 +150,7 @@ def check_translations(root, strings):
     for path in files:
         try:
             catalog = json.loads(path.read_text())
-        except ValueError as exc:
+        except (ValueError, RecursionError) as exc:
             error(f"{path.name}: invalid JSON: {exc}")
             continue
         if not isinstance(catalog, dict):

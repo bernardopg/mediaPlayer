@@ -97,6 +97,11 @@ class VerifyTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertTrue(problems[0].startswith("plugin.json: Expecting property name"), problems)
 
+    def test_deeply_nested_json_is_a_problem_not_a_crash(self):
+        nested = "[" * 200_000
+        self.assertIn("while decoding a JSON array", self.verify(manifest=nested)[1][0])
+        self.assertIn("pt.json: invalid JSON: ", self.verify(catalogs={"pt": nested})[1][0])
+
     def test_changelog_matches_the_manifest(self):
         self.assert_refused("does not match plugin.json version 2.0.0", changelog=CHANGELOG.replace("2.0.0", "1.9.0"))
         self.assert_refused("does not match plugin.json version 2.0.0", changelog="# Changelog\n")

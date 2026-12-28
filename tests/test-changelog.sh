@@ -41,6 +41,9 @@ git -C "$TMP" checkout -q -- CHANGELOG.md
 printf '[]\n' > "$TMP/plugin.json"
 reject 'a manifest that is not an object'
 grep -q 'must be major.minor.patch' "$TMP/output"
+python3 -c 'print("[" * 200000)' > "$TMP/plugin.json"
+reject 'a manifest nested too deeply'
+grep -q '^Changelog validation failed: ' "$TMP/output"
 git -C "$TMP" checkout -q -- plugin.json
 printf '## 1.0.0\n- One change.\n## [1.0.0]\n- Another change.\n' > "$TMP/CHANGELOG.md"
 reject 'duplicate version sections'
