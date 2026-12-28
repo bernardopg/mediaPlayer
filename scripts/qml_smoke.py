@@ -12,10 +12,12 @@ DMS_QML_ROOT when the DMS QML tree is not found automatically.
 
 import os
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
 import time
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,7 +39,8 @@ ShellRoot {
 
     property int step: 0
     property int waited: 0
-    property var shots: []
+    // grabToImage renders a later frame, so the steps wait until it is saved.
+    property bool grabbing: false
 
     Component.onCompleted: {
         DC.Style.theme = Theme;
@@ -65,7 +68,26 @@ ShellRoot {
     }
 
     function shot(name) {
-        widget.grabToImage(result => result.saveToFile(ARTIFACTS + "/" + name + ".png"));
+        grabbing = true;
+        const started = widget.grabToImage(result => {
+            result.saveToFile(ARTIFACTS + "/" + name + ".png");
+            grabbing = false;
+            waited = 0;
+        });
+        if (!started)
+            fail("capture not started: " + name);
+    }
+
+    // Bare waves on a short card with the largest fixed radius, so any paint
+    // outside the rounded bottom corners shows up as opaque pixels.
+    function bareWaves(on) {
+        window.implicitHeight = on ? 160 : 210;
+        SettingsData.radiusMode = on ? "fixed" : "scale";
+        SettingsData.fixedRadius = 32;
+        widget.pluginData = on ? {
+            "backgroundOpacity": 0,
+            "borderOpacity": 0
+        } : {};
     }
 
     function click(name) {
@@ -122,6 +144,11 @@ ShellRoot {
         repeat: true
         running: true
         onTriggered: {
+            if (shell.grabbing) {
+                if (++shell.waited > 150)
+                    shell.fail("timeout: capture");
+                return;
+            }
             const player = MprisController.activePlayer;
             const length = shell.find(widget, "lengthLabel");
             const elapsed = shell.find(widget, "elapsedLabel");
@@ -139,27 +166,43 @@ ShellRoot {
                 }
                 break;
             case 3:
-                shell.click("nextButton");
+                shell.bareWaves(true);
                 shell.step++;
                 break;
             case 4:
-                shell.waitFor(MprisController.stableTitle === "Smoke Track 2", "next reaches player");
+                shell.waitFor(widget.height === 150 && Theme.cornerRadius === 32 && widget.backgroundOpacity === 0, "short card with a 32 px radius");
                 break;
             case 5:
-                shell.click("playButton");
-                shell.step++;
+                // The canvases repaint asynchronously after the resize.
+                if (shell.waitFor(shell.waited >= 10, "waves repaint"))
+                    shell.shot("wave-corners");
                 break;
             case 6:
-                shell.waitFor(player.playbackState === MprisPlaybackState.Paused && !widget.playing, "play button pauses");
+                shell.bareWaves(false);
+                shell.step++;
                 break;
             case 7:
-                shell.click("previousButton");
+                shell.click("nextButton");
                 shell.step++;
                 break;
             case 8:
-                shell.waitFor(MprisController.stableTitle === "Smoke Track 1", "previous reaches player");
+                shell.waitFor(MprisController.stableTitle === "Smoke Track 2", "next reaches player");
                 break;
             case 9:
+                shell.click("playButton");
+                shell.step++;
+                break;
+            case 10:
+                shell.waitFor(player.playbackState === MprisPlaybackState.Paused && !widget.playing, "play button pauses");
+                break;
+            case 11:
+                shell.click("previousButton");
+                shell.step++;
+                break;
+            case 12:
+                shell.waitFor(MprisController.stableTitle === "Smoke Track 1", "previous reaches player");
+                break;
+            case 13:
                 Theme.isLightMode = true;
                 widget.pluginData = {
                     "showWaves": false,
@@ -169,30 +212,30 @@ ShellRoot {
                 };
                 shell.step++;
                 break;
-            case 10:
+            case 14:
                 if (shell.waitFor(widget.showArtBackdrop && !widget.showWaves && !widget.rotateThumbnail && widget.backgroundOpacity === 0.95, "settings applied"))
                     shell.shot("paused-light");
                 break;
-            case 11:
+            case 15:
                 Theme.isLightMode = false;
                 widget.pluginData = {};
                 player.stop();
                 shell.step++;
                 break;
-            case 12:
+            case 16:
                 shell.waitFor(!widget.hasMedia && widget.hidden && !widget.visible, "hides when idle");
                 break;
-            case 13:
+            case 17:
                 widget.pluginData = {
                     "hideWhenIdle": false
                 };
                 shell.step++;
                 break;
-            case 14:
+            case 18:
                 if (shell.waitFor(widget.visible && !widget.hasMedia, "empty state when not hiding"))
                     shell.shot("empty");
                 break;
-            case 15:
+            case 19:
                 console.log("SMOKE PASS");
                 Qt.exit(0);
                 break;
@@ -238,6 +281,67 @@ def wayland_display(runtime):
     return display if display.startswith("/") else str(runtime / display)
 
 
+def alpha_rows(path):
+    """Returns the alpha channel of an 8-bit RGBA PNG as rows of bytes."""
+    data = path.read_bytes()
+    width, height, depth, color, _, _, interlace = struct.unpack(">IIBBBBB", data[16:29])
+    if (depth, color, interlace) != (8, 6, 0):
+        raise SystemExit(f"{path.name}: expected a plain 8-bit RGBA PNG")
+    packed, offset = b"", 8
+    while offset < len(data):
+        size, kind = struct.unpack(">I4s", data[offset : offset + 8])
+        if kind == b"IDAT":
+            packed += data[offset + 8 : offset + 8 + size]
+        offset += size + 12
+    raw, stride, rows = zlib.decompress(packed), width * 4, []
+    previous = bytearray(stride)
+    for y in range(height):
+        start = y * (stride + 1)
+        method, row = raw[start], bytearray(raw[start + 1 : start + 1 + stride])
+        for i in range(stride):
+            left = row[i - 4] if i >= 4 else 0
+            up = previous[i]
+            corner = previous[i - 4] if i >= 4 else 0
+            if method == 1:
+                guess = left
+            elif method == 2:
+                guess = up
+            elif method == 3:
+                guess = (left + up) // 2
+            elif method == 4:
+                p = left + up - corner
+                guess = min((left, up, corner), key=lambda value: abs(p - value))
+            else:
+                guess = 0
+            row[i] = (row[i] + guess) & 0xFF
+        rows.append(bytes(row[3::4]))
+        previous = row
+    return rows
+
+
+def corner_errors(path):
+    """Checks that the waves stay inside the card's rounded bottom corners.
+
+    With a 32 px radius the point 8 px in from both edges is outside the arc, but
+    inside the smaller arc a mask gets when its radius is capped by its own height.
+    Captures are in device pixels, so the insets follow the scale of the 150 px card.
+    """
+    if not path.exists():
+        return [f"{path.name} was not captured"]
+    rows = alpha_rows(path)
+    width, height = len(rows[0]), len(rows)
+    problems = []
+    for logical in (0, 3, 8):
+        inset = logical * height // 150
+        for side, x in (("left", inset), ("right", width - 1 - inset)):
+            alpha = rows[height - 1 - inset][x]
+            if alpha:
+                problems.append(f"waves leak past the bottom {side} corner, {logical} px in (alpha {alpha})")
+    if not rows[height - 2][width // 2]:
+        problems.append("waves are not painted along the bottom edge")
+    return problems
+
+
 def run():
     dms = find_dms()
     for tool in ("quickshell", "dbus-run-session"):
@@ -249,6 +353,8 @@ def run():
         return subprocess.call(["dbus-run-session", "--", sys.executable, __file__], env=env)
 
     ARTIFACTS.mkdir(exist_ok=True)
+    corners = ARTIFACTS / "wave-corners.png"
+    corners.unlink(missing_ok=True)
     player = subprocess.Popen(
         [sys.executable, str(ROOT / "tests/fake_mpris.py"), str(ARTIFACTS / "cover.png")],
         stdout=subprocess.PIPE,
@@ -301,6 +407,7 @@ def run():
     plugin_errors = [
         line for line in output.splitlines() if any(error in line for error in ERRORS) and "SMOKE PASS" not in line
     ]
+    plugin_errors += corner_errors(corners)
     expected_calls = ("CALL Next", "CALL Pause", "CALL Previous", "CALL Stop")
     missing = [call for call in expected_calls if call not in calls]
     if result.returncode or "SMOKE PASS" not in output or plugin_errors or missing:

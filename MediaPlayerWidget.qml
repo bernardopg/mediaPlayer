@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Effects
 import Quickshell.Services.Mpris
 import qs.Common
 import qs.Services
@@ -78,6 +79,24 @@ DesktopPluginComponent {
             visible: root.showArtBackdrop && root.hasMedia
         }
 
+        // Clipping ignores radius, so the waves need a mask to follow the rounded
+        // corners. The shape is as tall as the card because a Rectangle caps its
+        // radius at half its height, and the wave strip can be too short for it.
+        Item {
+            id: waveMask
+            anchors.fill: waves
+            visible: false
+            layer.enabled: waves.visible
+
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                height: card.height
+                radius: card.radius
+            }
+        }
+
         Item {
             id: waves
             anchors.left: parent.left
@@ -86,6 +105,13 @@ DesktopPluginComponent {
             height: parent.height * 0.3
             visible: root.showWaves && root.hasMedia
             opacity: root.playing ? 1 : 0.35
+            layer.enabled: visible
+            layer.effect: MultiEffect {
+                maskEnabled: true
+                maskSource: waveMask
+                maskThresholdMin: 0.5
+                maskSpreadAtMin: 1
+            }
 
             Behavior on opacity {
                 enabled: root.motionAllowed
