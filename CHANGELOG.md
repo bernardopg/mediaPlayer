@@ -11,6 +11,26 @@ All notable changes to this project are documented here. The format follows
 - `screenshot_8.png` at the repository root; the screenshot lives in
   `assets/screenshot.png`.
 
+### Changed
+
+- Animations read the shell's motion duration instead of an enum that Dux Shell
+  2.2 removed, so the album art and the waves move again on 2.2.
+- The waves always travel a full period. When the widget had no final size at
+  startup, they could creep by less than a pixel per second.
+- The QML smoke test also checks motion, works with the Quickshell built into
+  `dms`, and no longer writes the desktop's color scheme.
+- Every commit in a pull request now needs a `Signed-off-by` line
+  (`git commit -s`).
+
+### Added
+
+- CI runs the widget with the real Dux Shell 2.0.0 and 2.2.1 modules, next to
+  gates for the changelog, QML syntax, scripts, workflows, packaging and
+  secrets.
+- Release workflow for signed tags, with checksums and build provenance.
+- Guides for installation, configuration, troubleshooting, architecture and
+  releases, a Portuguese README, governance and a code of conduct.
+
 ## [2.0.0] - 2026-10-28
 
 Maintenance moved from [@arrifat346afs](https://github.com/arrifat346afs) to

@@ -2,6 +2,10 @@ name: Feature request
 description: Suggest an improvement to the Media Player widget.
 labels: [enhancement]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        The widget only uses Dux Shell's own media services. Ideas that need extra programs, network requests or constant background work are [out of its limits](https://github.com/bernardopg/mediaPlayer/blob/main/CONTRIBUTING.md#rules).
   - type: textarea
     id: problem
     attributes:
@@ -13,10 +17,29 @@ body:
     id: proposal
     attributes:
       label: Proposed solution
-      description: How should it look or behave?
+      description: How should it look or behave? Say if it should be a setting and what the default should be.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Playback controls
+        - Appearance or animations
+        - Settings
+        - Translation
+        - Documentation
+        - Other
     validations:
       required: true
   - type: textarea
     id: alternatives
     attributes:
       label: Alternatives considered
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contribution
+      options:
+        - label: I would like to work on this

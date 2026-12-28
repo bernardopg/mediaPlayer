@@ -1,0 +1,80 @@
+# Architecture
+
+Media Player is one desktop widget written in QML. It has no backend, no helper
+scripts at runtime and no state of its own beyond its settings.
+
+## Files
+
+| Path | Purpose |
+| --- | --- |
+| `plugin.json` | Manifest: id, version, type `desktop`, `requires_dms`, permissions. The version lives only here. |
+| `MediaPlayerWidget.qml` | The widget, based on Dux Shell's `DesktopPluginComponent`. |
+| `MediaPlayerSettings.qml` | The settings page, based on `PluginSettings`. |
+| `MediaFormat.js` | Pure helpers: time format, percent settings and wave geometry. |
+| `translations/*.json` | One catalog per locale. English is the text in the QML files. |
+| `assets/screenshot.png` | The image used by the README and the plugin registry. |
+
+`scripts/` and `tests/` are for development only. They are described in
+[Development gates](./development-gates.md).
+
+## Where the data comes from
+
+The widget reads everything from services of the shell.
+
+| Data | Source |
+| --- | --- |
+| Active player, stable title, artist and length | `MprisController` |
+| Album art | `TrackArtService.resolvedArtUrl`, drawn by `MediaArtwork` and `MediaArtBackdrop` |
+| Position, seeking and drag preview | `DSeekbar` |
+| Colors, radius, spacing, font sizes and durations | `Theme` |
+| Reduce motion | `SettingsData.reduceMotion` |
+| Settings of this widget | `pluginData`, filled by `DesktopPluginComponent` |
+
+Actions go back the same way. *Previous* and *Next* call `MprisController`, play
+and pause call `togglePlaying()` on the active player, and `DSeekbar` seeks.
+
+This keeps the widget in agreement with the bar and the dash. It also means that
+the plugin has no `Process`, no network request and no file access.
+
+## State
+
+A few properties of the root item drive the whole widget:
+
+- `hasMedia`: there is an active player and it is not stopped.
+- `playing`: the active player is playing.
+- `hidden`: *Hide when idle* is on and there has been no media for 650 ms. The
+  delay hides the gap between two tracks.
+- `animate`: the widget is on screen, media is playing and motion is allowed.
+
+## Idle cost
+
+- **No polling in the plugin.** `DSeekbar` registers with `MprisController` while
+  it is visible. The shell then refreshes the position once per second, and only
+  while the player is playing. The only `Timer` in the widget is the one-shot
+  delay before hiding.
+- **No repainting per frame.** Each wave is a `Canvas` one period wider than the
+  card. It is painted when its size or color changes. The animation only moves
+  it, and because a whole number of periods fits the card the loop has no seam.
+- **Animations pause** when `animate` is false.
+
+## Settings
+
+`MediaPlayerSettings.qml` saves each value under a `settingKey`. The widget reads
+the same key from `pluginData` with a default. The two defaults must match, and
+`scripts/verify.py` checks that every key exists on both sides. The keys are
+listed in [Configuration](./configuration.md#widget-settings).
+
+## Translations
+
+Every visible string uses `I18n.trFor("mediaPlayer", "...")`, with the plugin id
+and the text written as literals. Dux Shell looks for the full locale first and
+then for the language, so `translations/pt.json` serves both `pt` and `pt_BR`. A
+missing catalog falls back to the English text.
+
+## Security boundary
+
+The widget runs inside the shell process with the user's rights, as every Dux
+Shell plugin does. Its input is what media players publish on the session bus:
+titles, artists, positions and an art address. Text is shown in text items, and
+the art address is resolved by the shell. See the
+[security policy](../.github/SECURITY.md).
