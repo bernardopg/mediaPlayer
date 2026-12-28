@@ -49,15 +49,35 @@ when nothing is playing.
 
 ## 🖼 Gallery
 
-| Tall card | Low card and spectrum |
+### Layouts
+
+The layout follows the size of the card. Resize the widget and it picks one.
+
+| Tall | Wide and low |
 | :---: | :---: |
-| <img src="./assets/tall.png" alt="Tall widget with the album art above the controls" width="300" /> | <img src="./assets/strip.png" alt="Low widget with the title and the buttons in one row" width="420" /><br /><br /><img src="./assets/spectrum.png" alt="Widget with sound bars along the bottom" width="420" /> |
-| **Ripples** | **Bubbles** |
-| <img src="./assets/ripples.png" alt="Widget with rings that spread from the album art" width="420" /> | <img src="./assets/bubbles.png" alt="Widget with bubbles that rise behind the controls" width="420" /> |
-| **Aurora** | **Album art backdrop** |
-| <img src="./assets/aurora.png" alt="Widget with soft lights behind the controls" width="420" /> | <img src="./assets/backdrop.png" alt="Widget over a blurred copy of the album art" width="420" /> |
-| **Light theme** | **Kept visible when idle** |
-| <img src="./assets/light.png" alt="Widget in the light theme" width="420" /> | <img src="./assets/idle.png" alt="Widget with the text No media playing" width="420" /> |
+| <img src="./assets/tall.png" alt="Tall widget with the album art above the controls" width="300" /> | <img src="./assets/screenshot.png" alt="Wide widget with the album art beside the controls" width="420" /><br /><br /><img src="./assets/strip.png" alt="Low widget with the title and the buttons in one row" width="420" /> |
+
+### Animated backgrounds
+
+Choose one under *Background style*. The images above show *Waves*, the default.
+
+| Spectrum | Ripples |
+| :---: | :---: |
+| <img src="./assets/spectrum.png" alt="Widget with sound bars along the bottom" width="420" /> | <img src="./assets/ripples.png" alt="Widget with rings that spread from the album art" width="420" /> |
+| **Bubbles** | **Aurora** |
+| <img src="./assets/bubbles.png" alt="Widget with bubbles that rise behind the controls" width="420" /> | <img src="./assets/aurora.png" alt="Widget with soft lights behind the controls" width="420" /> |
+
+### More looks
+
+| Album art backdrop | Light theme |
+| :---: | :---: |
+| <img src="./assets/backdrop.png" alt="Widget over a blurred copy of the album art" width="420" /> | <img src="./assets/light.png" alt="Widget in the light theme" width="420" /> |
+
+| Kept visible when idle |
+| :---: |
+| <img src="./assets/idle.png" alt="Widget with the text No media playing" width="420" /> |
+
+### Settings page
 
 <div align="center">
 

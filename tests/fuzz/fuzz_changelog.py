@@ -143,8 +143,9 @@ def check_release_notes(data):
     links = []
     for _ in range(data.ConsumeIntInRange(0, 4)):
         target = "docs/" + re.sub(r"[^\w./-]", "", data.ConsumeUnicodeNoSurrogates(8))
-        links.append(pick(data, [target, "./" + target, "#" + target, "/" + target, "https://example.invalid/" + target]))
-    listed = "".join(f"- See [note]({link}).\n" for link in links)
+        link = pick(data, [target, "./" + target, "#" + target, "/" + target, "https://example.invalid/" + target])
+        links.append((pick(data, ["", "!"]), link))
+    listed = "".join(f"- See {image}[note]({link}).\n" for image, link in links)
     text = "# Changelog\n" + "".join(
         heading(data, version) + (listed + "- Current.\n" if version == "1.1.0" else "") + body
         for version, (body, _) in sections.items())
@@ -153,9 +154,10 @@ def check_release_notes(data):
     body = sections["1.1.0"][0]
     if [int(n) for n in NUMBER.findall(notes)] != [int(n) for n in NUMBER.findall(body)]:
         raise ContractViolation(f"notes of another version, or missing notes:\n{notes}\nfrom:\n{text}")
-    prefix = "https://github.com/owner/repo/blob/v1.1.0/"
-    expected = [link if link.startswith(("#", "/", "https:")) else prefix + link.removeprefix("./") for link in links]
-    found = re.findall(r"\[note\]\((.*?)\)", notes)
+    prefix = {"": "https://github.com/owner/repo/blob/v1.1.0/", "!": "https://github.com/owner/repo/raw/v1.1.0/"}
+    expected = [(image, link if link.startswith(("#", "/", "https:")) else prefix[image] + link.removeprefix("./"))
+                for image, link in links]
+    found = re.findall(r"(!?)\[note\]\((.*?)\)", notes)
     if found != expected:
         raise ContractViolation(f"links {found}, expected {expected}")
 

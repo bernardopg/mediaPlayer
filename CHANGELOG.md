@@ -6,21 +6,39 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-28
+
 ### Added
 
 - The layout follows the size of the card: a strip for low cards, the album art beside
   the controls for wide ones and above them for tall ones. Text and buttons grow with
   the card, and the widget can be as small as 200 × 84.
 - Four more animated backgrounds: a spectrum that follows the sound, ripples, bubbles
-  and aurora. Choose one under *Background style*.
+  and aurora. Choose one under *Background style*. The spectrum needs `cava` to
+  follow the sound; without it, the bars move on their own.
 - The animations pause while a window covers the widget. *Pause behind windows* turns
   this off.
+
+| Tall card | Wide card |
+| :---: | :---: |
+| ![Tall widget with the album art above the controls](./assets/tall.png) | ![Wide widget with the album art beside the controls](./assets/screenshot.png) |
+
+| Low card |
+| :---: |
+| ![Low widget with the title and the buttons in one row](./assets/strip.png) |
+
+| Spectrum | Ripples |
+| :---: | :---: |
+| ![Widget with sound bars along the bottom](./assets/spectrum.png) | ![Widget with rings that spread from the album art](./assets/ripples.png) |
+| **Bubbles** | **Aurora** |
+| ![Widget with bubbles that rise behind the controls](./assets/bubbles.png) | ![Widget with soft lights behind the controls](./assets/aurora.png) |
 
 ### Changed
 
 - *Wave background* is now called *Animated background*. It keeps its value.
 - `scripts/check-builder-age --update` pins the newest fuzzing image that is a week
   old. Dependabot no longer proposes one that is too young to merge.
+- Release notes show the images of the changelog.
 
 ## [2.0.1] - 2026-12-28
 
