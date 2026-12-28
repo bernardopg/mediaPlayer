@@ -12,7 +12,7 @@ scripts at runtime and no state of its own beyond its settings.
 | `MediaPlayerSettings.qml` | The settings page, based on `PluginSettings`. |
 | `MediaFormat.js` | Pure helpers: time format, percent settings and wave geometry. |
 | `translations/*.json` | One catalog per locale. English is the text in the QML files. |
-| `assets/screenshot.png` | The image used by the README and the plugin registry. |
+| `assets/` | The images of the documentation. The plugin registry uses `screenshot.png`. |
 
 `scripts/` and `tests/` are for development only. They are described in
 [Development gates](./development-gates.md).
@@ -52,16 +52,19 @@ A few properties of the root item drive the whole widget:
   it is visible. The shell then refreshes the position once per second, and only
   while the player is playing. The only `Timer` in the widget is the one-shot
   delay before hiding.
-- **No repainting per frame.** Each wave is a `Canvas` one period wider than the
-  card. It is painted when its size or color changes. The animation only moves
-  it, and because a whole number of periods fits the card the loop has no seam.
+- **No repainting per frame.** Each wave is a `Shape` one period wider than the
+  card. It is built when its size changes. The animation only moves it, and
+  because a whole number of periods fits the card the loop has no seam. It is not a
+  `Canvas`, because a `Canvas` that paints while a window covers the desktop stays
+  empty.
 - **Animations pause** when `animate` is false.
 
 ## Settings
 
 `MediaPlayerSettings.qml` saves each value under a `settingKey`. The widget reads
 the same key from `pluginData` with a default. The two defaults must match, and
-`scripts/verify.py` checks that every key exists on both sides. The keys are
+`scripts/verify.py` checks that every key exists on both sides. The settings are
+direct children of the page, since `PluginSettings` only reloads those. The keys are
 listed in [Configuration](./configuration.md#widget-settings).
 
 ## Translations

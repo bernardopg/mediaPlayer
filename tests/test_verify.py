@@ -110,6 +110,7 @@ class VerifyTest(unittest.TestCase):
         for code, expected in (
             ("DankIcon { }", "deprecated Dank* component"),
             ("Process { }", "spawning processes"),
+            ("Canvas { }", "Canvas loses its paint"),
             ('property string tool: "curl"', "network download"),
             ('property string t: I18n.tr("Track")', "I18n.tr() never reads"),
             ('property string cache: "/tmp/art"', "writing to /tmp"),
