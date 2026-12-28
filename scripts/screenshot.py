@@ -13,7 +13,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from qml_smoke import ROOT, find_dms, wayland_display  # noqa: E402
+from qml_smoke import ROOT, find_dms, quickshell_command, wayland_display  # noqa: E402
 
 OUTPUT = ROOT / "assets/screenshot.png"
 
@@ -77,6 +77,7 @@ ShellRoot {
 
 def main():
     dms = find_dms()
+    quickshell = quickshell_command()
     with tempfile.TemporaryDirectory(prefix="media-player-shot-") as directory:
         target = Path(directory)
         for child in dms.iterdir():
@@ -97,11 +98,13 @@ def main():
             "XDG_CACHE_HOME": str(target / "cache"),
             "XDG_DATA_HOME": str(target / "data"),
             "XDG_STATE_HOME": str(target / "state"),
+            # DMS writes its color scheme to dconf, which ignores HOME; keep it in memory.
+            "GSETTINGS_BACKEND": "memory",
             "QT_LOGGING_RULES": "qml.debug=true",
         }
         OUTPUT.parent.mkdir(exist_ok=True)
         result = subprocess.run(
-            ["quickshell", "--path", str(target / "shell.qml"), "--no-color"],
+            [*quickshell, "--path", str(target / "shell.qml"), "--no-color"],
             env=env,
             capture_output=True,
             text=True,
