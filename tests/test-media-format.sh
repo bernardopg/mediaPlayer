@@ -14,7 +14,7 @@ run() {
 
 if ! run; then
     cat "$OUT"
-    echo "FAIL: unit tests or MediaFormat.js coverage below 100% (needs Node.js 22 or newer)" >&2
+    echo "FAIL: unit tests or MediaFormat.js coverage below 100% (needs Node.js 22.15 or newer)" >&2
     exit 1
 fi
 cat "$OUT"

@@ -16,7 +16,7 @@ scripts/check          # the same, then the QML smoke test
 | `scripts/check-changelog` | Python 3 | Yes |
 | `scripts/check-changelog --base` and `scripts/check-dco`, on a branch | `origin/main` fetched | Yes |
 | Python tests in `tests/test_*.py` | Python 3 | Yes |
-| Shell tests in `tests/test-*.sh` | bash, Node.js 22 or newer | Yes |
+| Shell tests in `tests/test-*.sh` | bash, Node.js 22.15 or newer | Yes |
 | `actionlint` | `actionlint`, skipped without it | Yes |
 | `scripts/qml_smoke.py` | See [QML smoke test](#qml-smoke-test) | No |
 
