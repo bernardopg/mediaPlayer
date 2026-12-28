@@ -20,6 +20,7 @@ from gi.repository import Gio, GLib  # noqa: E402
 BUS_NAME = "org.mpris.MediaPlayer2.mediaPlayerSmoke"
 OBJECT_PATH = "/org/mpris/MediaPlayer2"
 TRACK_PATH = "/org/mpris/MediaPlayer2/track/1"
+COVER = Path(__file__).resolve().parents[1] / "test-results/cover.png"
 LENGTH_US = 264 * 1_000_000
 
 INTROSPECTION = """
@@ -69,7 +70,7 @@ INTROSPECTION = """
 """
 
 
-def write_cover(path, size=256):
+def write_cover(size=256):
     """Writes a two-tone gradient PNG with the standard library only."""
     rows = []
     for y in range(size):
@@ -83,7 +84,8 @@ def write_cover(path, size=256):
         return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body))
 
     header = struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0)
-    Path(path).write_bytes(
+    COVER.parent.mkdir(exist_ok=True)
+    COVER.write_bytes(
         b"\x89PNG\r\n\x1a\n"
         + chunk(b"IHDR", header)
         + chunk(b"IDAT", zlib.compress(b"".join(rows)))
@@ -92,9 +94,8 @@ def write_cover(path, size=256):
 
 
 class Player:
-    def __init__(self, connection, cover=None):
+    def __init__(self, connection):
         self.connection = connection
-        self.cover = cover
         self.status = "Playing"
         self.position = 42 * 1_000_000
         self.track = 1
@@ -106,7 +107,7 @@ class Player:
             "xesam:title": GLib.Variant("s", f"Smoke Track {self.track}"),
             "xesam:artist": GLib.Variant("as", ["Smoke Artist"]),
             "xesam:album": GLib.Variant("s", "Smoke Album"),
-            **({"mpris:artUrl": GLib.Variant("s", Path(self.cover).as_uri())} if self.cover else {}),
+            "mpris:artUrl": GLib.Variant("s", COVER.as_uri()),
         }
 
     def properties(self, interface):
@@ -198,10 +199,8 @@ def main():
     node = Gio.DBusNodeInfo.new_for_xml(INTROSPECTION)
     loop = GLib.MainLoop()
     connection = Gio.bus_get_sync(Gio.BusType.SESSION, None)
-    cover = sys.argv[1] if len(sys.argv) > 1 else None
-    if cover:
-        write_cover(cover)
-    player = Player(connection, cover)
+    write_cover()
+    player = Player(connection)
     for interface in node.interfaces:
         connection.register_object(
             OBJECT_PATH, interface, player.call, player.get, player.set

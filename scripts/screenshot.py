@@ -85,13 +85,12 @@ def main():
                 (target / child.name).symlink_to(child)
         (target / "Plugin").symlink_to(ROOT)
         (target / "shell.qml").write_text(SHELL.replace("OUTPUT", repr(str(OUTPUT))))
-        runtime = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"))
         private_runtime = target / "runtime"
         private_runtime.mkdir(mode=0o700)
         env = {
             **os.environ,
             "QT_QPA_PLATFORM": "wayland",
-            "WAYLAND_DISPLAY": wayland_display(runtime),
+            "WAYLAND_DISPLAY": wayland_display(),
             "XDG_RUNTIME_DIR": str(private_runtime),
             "HOME": str(target),
             "XDG_CONFIG_HOME": str(target / "config"),
