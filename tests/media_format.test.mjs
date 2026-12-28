@@ -1,15 +1,15 @@
-// Unit tests for MediaFormat.js. Run with: tests/test-media-format.sh
+// Unit tests for MediaFormat.js and parts/Scene.js. Run with: tests/test-media-format.sh
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
 
-// The file is a QML JavaScript library: load it as a module by turning the pragma
+// The files are QML JavaScript libraries: load them as modules by turning the pragma
 // into a comment of the same length and exporting its functions at the end. The
 // offsets must match the file on disk, or the coverage report is wrong.
-const file = new URL("../MediaFormat.js", import.meta.url).href;
+const files = ["../MediaFormat.js", "../parts/Scene.js"].map(path => new URL(path, import.meta.url).href);
 registerHooks({
     load(url, context, nextLoad) {
-        if (url !== file)
+        if (!files.includes(url))
             return nextLoad(url, context);
         const text = String(nextLoad(url, { ...context, format: "module" }).source);
         const names = [...text.matchAll(/^function (\w+)/gm)].map(match => match[1]);
@@ -20,7 +20,7 @@ registerHooks({
         };
     }
 });
-const MediaFormat = await import(file);
+const [MediaFormat, Scene] = await Promise.all(files.map(file => import(file)));
 
 test("formatTime pads seconds", () => {
     assert.equal(MediaFormat.formatTime(0), "0:00");
@@ -68,4 +68,47 @@ test("waveY stays within baseline ± amplitude", () => {
         assert.ok(y >= 15 - 1e-9 && y <= 25 + 1e-9);
     }
     assert.equal(MediaFormat.waveY(10, 0, 20, 5, 3, 0), 20);
+});
+
+test("layoutFor follows the size and the shape of the card", () => {
+    for (const [width, height, layout] of [
+        [380, 200, "wide"], [300, 150, "wide"], [1000, 300, "wide"], [300, 250, "wide"],
+        [600, 129, "strip"], [200, 84, "strip"],
+        [299, 150, "tall"], [574, 512, "tall"], [600, 440, "tall"], [200, 600, "tall"]
+    ])
+        assert.equal(Scene.layoutFor(width, height), layout, `${width}x${height}`);
+});
+
+test("coveredShare adds up the windows over an area", () => {
+    const area = { x: 100, y: 50, width: 400, height: 200 };
+    const win = (x, y, width, height) => ({ x, y, width, height });
+    assert.equal(Scene.coveredShare(area, []), 0);
+    assert.equal(Scene.coveredShare(area, [win(0, 0, 1920, 1080)]), 1);
+    assert.equal(Scene.coveredShare(area, [win(100, 50, 400, 200)]), 1);
+    assert.equal(Scene.coveredShare(area, [win(100, 50, 200, 200)]), 0.5);
+    assert.equal(Scene.coveredShare(area, [win(500, 50, 400, 200), win(100, 250, 400, 200)]), 0);
+    // Two tiled windows with a gap, and two that overlap each other.
+    assert.ok(Scene.coveredShare(area, [win(0, 0, 295, 1080), win(305, 0, 900, 1080)]) >= 0.9);
+    assert.equal(Scene.coveredShare(area, [win(100, 50, 200, 200), win(100, 50, 200, 200)]), 0.5);
+});
+
+test("bandLevel goes smoothly from band to band", () => {
+    const bands = [0, 100, 25];
+    assert.equal(Scene.bandLevel(bands, 0), 0);
+    assert.equal(Scene.bandLevel(bands, 0.5), 1);
+    assert.equal(Scene.bandLevel(bands, 1), 0.5);
+    assert.ok(Math.abs(Scene.bandLevel(bands, 0.25) - 0.5) < 1e-9);
+    assert.equal(Scene.bandLevel(bands, 7), 0.5);
+    assert.equal(Scene.bandLevel(bands, -7), 0);
+    assert.equal(Scene.bandLevel([], 0.5), 0);
+    assert.equal(Scene.bandLevel([undefined, NaN, 900], 0), 0);
+    assert.equal(Scene.bandLevel([undefined, NaN, 900], 1), 1);
+});
+
+test("scatter is steady and spread out", () => {
+    const values = Array.from({ length: 40 }, (_, i) => Scene.scatter(i, 2));
+    assert.deepEqual(values, Array.from({ length: 40 }, (_, i) => Scene.scatter(i, 2)));
+    assert.ok(values.every(value => value >= 0 && value < 1));
+    for (let part = 0; part < 4; part++)
+        assert.ok(values.some(value => value >= part / 4 && value < (part + 1) / 4), `quarter ${part}`);
 });

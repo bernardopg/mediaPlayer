@@ -151,7 +151,7 @@ jobs:
         with:
           node-version: "24"
           package-manager-cache: false
-      - name: MediaFormat.js (100% coverage)
+      - name: JavaScript libraries (100% coverage)
         run: tests/test-media-format.sh
       - name: Verification rules
         run: python3 -m unittest -v tests/test_verify.py

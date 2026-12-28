@@ -2,7 +2,7 @@
 # Each label is applied when a PR touches any matching file.
 "area:qml":
   - changed-files:
-      - any-glob-to-any-file: ["*.qml", "*.js"]
+      - any-glob-to-any-file: ["*.qml", "*.js", "parts/**"]
 
 "area:i18n":
   - changed-files:

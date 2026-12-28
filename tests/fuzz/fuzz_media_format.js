@@ -1,4 +1,4 @@
-// Fuzz MediaFormat.js, the helpers the widget calls on every frame and setting.
+// Fuzz MediaFormat.js and parts/Scene.js, the helpers the widget calls on every frame and setting.
 //
 // Track lengths and positions come from media players over MPRIS, and opacities from
 // the saved settings, so both can be odd. Each input picks one helper and checks:
@@ -8,7 +8,10 @@
 // - percent: the result is always within 0..1, a number and its text form give the same
 //   exact opacity, and anything that is not a number gives the fallback;
 // - waveY: the wave is finite, stays within baseline ± amplitude, reaches its crest and
-//   repeats after one cycle, or the animated strip would jump.
+//   repeats after one cycle, or the animated strip would jump;
+// - bandLevel: the loudness stays within 0..1 whatever the audio service sends;
+// - coveredShare: the share stays within 0..1, one more window never lowers it, and a
+//   window over the whole area covers it.
 //
 // Run: tests/fuzz/run (see docs/development-gates.md)
 "use strict";
@@ -17,18 +20,19 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { FuzzedDataProvider } = require("@jazzer.js/core");
 
-// The file is a QML JavaScript library: turn the pragma into a comment and export the
+// The files are QML JavaScript libraries: turn the pragma into a comment and export the
 // functions. Loading it through require() is what lets Jazzer.js instrument it.
-const file = path.resolve(__dirname, "../../MediaFormat.js");
+const files = ["../../MediaFormat.js", "../../parts/Scene.js"].map(name => path.resolve(__dirname, name));
 const load = require.extensions[".js"];
 require.extensions[".js"] = (module, name) => {
-    if (name !== file)
+    if (!files.includes(name))
         return load(module, name);
-    const text = fs.readFileSync(file, "utf8").replace(/^\.p(?=ragma library)/, "//");
+    const text = fs.readFileSync(name, "utf8").replace(/^\.p(?=ragma library)/, "//");
     const names = [...text.matchAll(/^function (\w+)/gm)].map(match => match[1]);
     return module._compile(`${text}\nmodule.exports = { ${names.join(", ")} };\n`, name);
 };
-const { formatTime, percent, waveY } = require(file);
+const { formatTime, percent, waveY } = require(files[0]);
+const { bandLevel, coveredShare } = require(files[1]);
 
 // MPRIS sends the length as a signed 64-bit number of microseconds.
 const LONGEST = 2 ** 63 / 1e6;
@@ -112,7 +116,30 @@ function checkWave(data) {
     check(Math.abs(crest - baseline - amplitude) <= 1e-6, `${call}: the crest is ${crest}`);
 }
 
-const TARGETS = [checkTime, checkPercent, checkWave];
+function checkBands(data) {
+    const bands = Array.from({ length: data.consumeIntegralInRange(0, 8) }, () => anyValue(data));
+    const position = data.consumeDoubleInRange(-1, 2);
+    const level = bandLevel(bands, position);
+    check(level >= 0 && level <= 1, `bandLevel([${bands}], ${position}) = ${level}: outside 0..1`);
+}
+
+function checkCover(data) {
+    const rect = () => ({
+        x: data.consumeDoubleInRange(-4000, 4000),
+        y: data.consumeDoubleInRange(-4000, 4000),
+        width: data.consumeDoubleInRange(1, 4000),
+        height: data.consumeDoubleInRange(1, 4000)
+    });
+    const area = rect();
+    const windows = Array.from({ length: data.consumeIntegralInRange(0, 5) }, rect);
+    const share = coveredShare(area, windows);
+    const text = JSON.stringify({ area, windows });
+    check(share >= 0 && share <= 1, `coveredShare(${text}) = ${share}: outside 0..1`);
+    check(coveredShare(area, [...windows, rect()]) >= share, `coveredShare(${text}): a window lowered it`);
+    check(coveredShare(area, [...windows, area]) === 1, `coveredShare(${text}): not 1 under a window of the same size`);
+}
+
+const TARGETS = [checkTime, checkPercent, checkWave, checkBands, checkCover];
 
 module.exports.fuzz = bytes => {
     const data = new FuzzedDataProvider(bytes);

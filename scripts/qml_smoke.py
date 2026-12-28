@@ -97,6 +97,54 @@ ShellRoot {
         return Math.abs(button.mapToItem(seekbar, button.width / 2, 0).x - seekbar.width / 2);
     }
 
+    // One card per arrangement, with the smallest ones, where things could collide.
+    property var cards: [[200, 84, "strip"], [420, 88, "strip"], [600, 120, "strip"], [200, 150, "tall"], [320, 420, "tall"], [600, 440, "tall"], [300, 150, "wide"], [900, 300, "wide"], [390, 200, "wide"]]
+
+    function layoutProblem() {
+        const [width, height, layout] = cards[0];
+        if (widget.layout !== layout)
+            return "is " + widget.layout;
+        const box = name => {
+            const item = find(widget, name);
+            return item.mapToItem(widget, 0, 0, item.width, item.height);
+        };
+        const panel = box("panel");
+        const title = box("titleLabel");
+        const play = box("playButton");
+        const art = box("thumbnail");
+        for (const [name, rect] of Object.entries({
+            "panel": panel,
+            "title": title,
+            "play button": play,
+            "art": art
+        }))
+            if (rect.x < 0 || rect.y < 0 || rect.right > width || rect.bottom > height)
+                return name + " outside the card: " + rect;
+        if (title.width < 90)
+            return "no room for the title: " + title;
+        if (layout === "strip" ? title.right > play.left : title.bottom > play.top)
+            return "title and buttons overlap: " + title + ", " + play;
+        if (art.width > 0 && (layout === "tall" ? art.bottom > panel.top : art.right > panel.left))
+            return "art and controls overlap: " + art + ", " + panel;
+        if (layout !== "strip" && offCenter() > 1)
+            return "the buttons are not centered on the seekbar: " + offCenter();
+        return "";
+    }
+
+    function resize(width, height) {
+        window.implicitWidth = width + 10;
+        window.implicitHeight = height + 10;
+    }
+
+    property var styles: ["spectrum", "ripples", "bubbles", "aurora", "waves"]
+    property var pose: null
+
+    // Where a moving part of the background is, whatever the part is.
+    function currentPose() {
+        const part = find(widget, "mover");
+        return [part.x, part.y, part.height];
+    }
+
     function click(name) {
         const button = find(widget, name);
         if (!button || !button.visible || !button.enabled)
@@ -123,7 +171,7 @@ ShellRoot {
     function checkMotion() {
         const mode = motionModes[0];
         const moves = mode === "on";
-        const now = [find(widget, "artwork").rotation, find(widget, "wave").x];
+        const now = [find(widget, "artwork").rotation, currentPose()[0]];
         if (++motionTicks > 150)
             return fail("timeout: motion " + mode + ", allowed " + widget.motionAllowed + ", animate " + widget.animate);
         if (motionTicks === 1)
@@ -189,6 +237,16 @@ ShellRoot {
     Loader {
         id: settings
         source: Qt.resolvedUrl("Plugin/MediaPlayerSettings.qml")
+    }
+
+    LazyLoader {
+        id: blind
+
+        FloatingWindow {
+            title: "Media Player smoke test"
+            fullscreen: true
+            color: "black"
+        }
     }
 
     Timer {
@@ -294,6 +352,68 @@ ShellRoot {
                     shell.shot("empty");
                 break;
             case 19:
+                player.play();
+                shell.step++;
+                break;
+            case 20:
+                if (shell.waitFor(widget.animate, "playing again"))
+                    shell.resize(shell.cards[0][0], shell.cards[0][1]);
+                break;
+            case 21:
+                if (widget.width !== shell.cards[0][0] || widget.height !== shell.cards[0][1] || shell.waited < 3) {
+                    if (++shell.waited > 150)
+                        shell.fail("timeout: card size " + shell.cards[0]);
+                    break;
+                }
+                const problem = shell.layoutProblem();
+                if (problem)
+                    return shell.fail("card " + shell.cards[0] + ": " + problem);
+                shell.waited = 0;
+                shell.shot("card-" + shell.cards[0][0] + "x" + shell.cards[0][1]);
+                shell.cards = shell.cards.slice(1);
+                if (shell.cards.length)
+                    shell.resize(shell.cards[0][0], shell.cards[0][1]);
+                else
+                    shell.step++;
+                break;
+            case 22:
+                if (!shell.pose) {
+                    widget.pluginData = {
+                        "backgroundStyle": shell.styles[0]
+                    };
+                    shell.pose = shell.currentPose();
+                    break;
+                }
+                // The first tick can still see the last style, so ask for two moves.
+                if (shell.currentPose().some((value, i) => Math.abs(value - shell.pose[i]) > 0.5) && ++shell.waited > 3) {
+                    console.log("SMOKE style moves", shell.styles[0]);
+                    shell.waited = 0;
+                    shell.pose = null;
+                    shell.styles = shell.styles.slice(1);
+                    if (!shell.styles.length)
+                        shell.step++;
+                } else if (++shell.waited > 150) {
+                    shell.fail("timeout: style does not move: " + shell.styles[0]);
+                }
+                break;
+            case 23:
+                // Hyprland tells about windows over a socket that this private shell does not see.
+                if (CompositorService.isHyprland) {
+                    console.log("SMOKE window cover skipped on Hyprland");
+                    shell.step = 26;
+                    break;
+                }
+                blind.active = true;
+                shell.step++;
+                break;
+            case 24:
+                if (shell.waitFor(!widget.animate && widget.playing && !shell.find(widget, "seekbar").visible, "pauses behind a full screen window"))
+                    blind.active = false;
+                break;
+            case 25:
+                shell.waitFor(widget.animate && shell.find(widget, "seekbar").visible, "moves again without the window");
+                break;
+            case 26:
                 console.log("SMOKE PASS");
                 Qt.exit(0);
                 break;

@@ -2,11 +2,20 @@
     "Album art backdrop": {
         "Album art backdrop": "Fundo com a capa do álbum"
     },
+    "Animated background": {
+        "Animated background": "Fundo animado"
+    },
     "Appearance": {
         "Appearance": "Aparência"
     },
+    "Aurora": {
+        "Aurora": "Aurora"
+    },
     "Background opacity: %1%": {
         "Background opacity: %1%": "Opacidade do fundo: %1%"
+    },
+    "Background style": {
+        "Background style": "Estilo do fundo"
     },
     "Behavior": {
         "Behavior": "Comportamento"
@@ -14,8 +23,11 @@
     "Border opacity: %1%": {
         "Border opacity: %1%": "Opacidade da borda: %1%"
     },
-    "Draw animated waves behind the controls while media is playing": {
-        "Draw animated waves behind the controls while media is playing": "Desenha ondas animadas atrás dos controles durante a reprodução"
+    "Bubbles": {
+        "Bubbles": "Bolhas"
+    },
+    "Draw an animation behind the controls while media is playing": {
+        "Draw an animation behind the controls while media is playing": "Desenha uma animação atrás dos controles durante a reprodução"
     },
     "Hide the widget when no media is playing": {
         "Hide the widget when no media is playing": "Oculta o widget quando nenhuma mídia está tocando"
@@ -35,23 +47,38 @@
     "Pause": {
         "Pause": "Pausar"
     },
+    "Pause behind windows": {
+        "Pause behind windows": "Pausar atrás de janelas"
+    },
     "Play": {
         "Play": "Reproduzir"
     },
     "Previous": {
         "Previous": "Anterior"
     },
+    "Ripples": {
+        "Ripples": "Ondulações"
+    },
     "Rotate album art": {
         "Rotate album art": "Girar capa do álbum"
     },
+    "Spectrum": {
+        "Spectrum": "Espectro"
+    },
     "Spin the album art while media is playing": {
         "Spin the album art while media is playing": "Gira a capa do álbum durante a reprodução"
+    },
+    "Stop the animations while a window covers the widget, to save power": {
+        "Stop the animations while a window covers the widget, to save power": "Para as animações enquanto uma janela cobre o widget, para economizar energia"
     },
     "The card behind the player": {
         "The card behind the player": "O cartão atrás do player"
     },
     "The frame around the album art and the outline of the card": {
         "The frame around the album art and the outline of the card": "A moldura da capa do álbum e o contorno do cartão"
+    },
+    "The spectrum follows the sound when cava is installed": {
+        "The spectrum follows the sound when cava is installed": "O espectro acompanha o som quando o cava está instalado"
     },
     "Unknown artist": {
         "Unknown artist": "Artista desconhecido"
@@ -62,7 +89,7 @@
     "Use a blurred copy of the album art as the background": {
         "Use a blurred copy of the album art as the background": "Usa uma cópia desfocada da capa do álbum como fundo"
     },
-    "Wave background": {
-        "Wave background": "Fundo de ondas"
+    "Waves": {
+        "Waves": "Ondas"
     }
 }
