@@ -20,7 +20,7 @@ scripts/qml_smoke.py       Runs the widget with the real DMS modules
 scripts/coverage           Statement coverage of scripts/; needs kcov and coverage.py
 scripts/coverage-report    Its rules: minimum, unlisted scripts and README badge
 scripts/render-contributors  Contributor grid in both READMEs; needs gh
-scripts/check-builder-age  Refuses a fuzzing image younger than a week
+scripts/check-builder-age  Refuses a fuzzing image younger than a week; --update pins an older one
 scripts/ci-smoke           The same in a headless sway, for CI
 scripts/screenshot.py      Renders the images in assets/
 tests/fake_mpris.py        The fake player of the smoke test and the images

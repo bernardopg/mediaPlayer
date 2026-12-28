@@ -1,9 +1,22 @@
 #!/usr/bin/env bash
-# Refuse a new OSS-Fuzz builder image until it is a week old. Dependabot cannot apply
-# its cooldown to it, because the registry does not send the date Dependabot reads.
+# Refuse a new OSS-Fuzz builder image until it is a week old, or pin the newest one
+# that is. Dependabot cannot do it: a new image appears every day, and the registry
+# does not send the date its cooldown reads, so it always proposes one of yesterday.
 # usage: scripts/check-builder-age BASE_SHA
+#        scripts/check-builder-age --update
 set -euo pipefail
 file=.clusterfuzzlite/Dockerfile
+registry() { curl -fsS --max-time 30 --retry 2 https://gcr.io/v2/oss-fuzz-base/base-builder-python/tags/list; }
+if [[ "${1:-}" == --update ]]; then
+    digest="$(registry | jq -er '
+        [.manifest | to_entries[] | {digest: .key, at: (.value.timeUploadedMs | tonumber)} |
+            select(.at > 0 and .at <= (now - 7*86400)*1000)] | max_by(.at).digest |
+        select(test("^sha256:[a-f0-9]{64}$"))')" || { echo 'No builder in the registry is seven days old' >&2; exit 1; }
+    sed -i -E "s/^(FROM .*@)sha256:[a-f0-9]{64}$/\\1$digest/" "$file"
+    grep -qF -- "@$digest" "$file" || { echo "Expected a digest-pinned builder in $file" >&2; exit 1; }
+    echo "OK: pinned $digest"
+    exit 0
+fi
 base="${1:?expected the base commit of the pull request}"
 if [[ ! $base =~ ^[a-f0-9]{40}$ ]]; then
     echo "Expected a full commit SHA, not '$base'" >&2
@@ -21,7 +34,7 @@ digest="${BASH_REMATCH[1]}"
 if [[ "$(git show "$base:$file" 2>/dev/null | from)" == "$pin" ]]; then
     exit 0
 fi
-curl -fsS --max-time 30 --retry 2 https://gcr.io/v2/oss-fuzz-base/base-builder-python/tags/list |
+registry |
     jq -e --arg digest "$digest" '
         .manifest[$digest].timeUploadedMs | tonumber |
         if . <= 0 then error("Missing registry upload time")

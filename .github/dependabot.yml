@@ -62,18 +62,6 @@ updates:
         patterns:
           - "*"
 
-  - package-ecosystem: "docker"
-    directory: "/.clusterfuzzlite"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "09:00"
-      timezone: "America/Sao_Paulo"
-    # No cooldown here: the registry does not send the date Dependabot needs, so
-    # scripts/check-builder-age refuses a builder until it is a week old.
-    labels:
-      - "dependencies"
-      - "area:ci"
-    commit-message:
-      prefix: "ci"
-      include: "scope"
+  # .clusterfuzzlite/Dockerfile is left out on purpose. Its image is published every
+  # day without a date Dependabot can read, so each update was too young to merge.
+  # scripts/check-builder-age --update pins the newest one that is a week old.

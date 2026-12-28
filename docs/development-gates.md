@@ -39,7 +39,7 @@ missing. In CI a missing tool is a failure.
 | `tests/test-check.sh` | That `scripts/check` runs each step and stops at the first failure. |
 | `tests/test-coverage.sh`, `tests/test-coverage-report.sh` | The coverage runner and its rules. The first is skipped without kcov and coverage.py. |
 | `tests/test-render-contributors.sh` | That the contributor grid only grows and leaves out automation accounts. |
-| `tests/test-builder-age.sh` | That a fuzzing image younger than a week is refused. |
+| `tests/test-builder-age.sh` | That a fuzzing image younger than a week is refused, and that `--update` skips it. |
 
 ## QML smoke test
 
@@ -164,7 +164,9 @@ test with the fix.
 The required check runs every harness for 90 seconds, and for 15 minutes in the
 weekly run. The **ClusterFuzzLite** workflow runs the Python harnesses too, without
 blocking a merge. Its image is pinned by digest, and `scripts/check-builder-age`
-refuses a new one until it is a week old.
+refuses a new one until it is a week old. `scripts/check-builder-age --update` pins
+the newest one that is old enough. Dependabot leaves this image alone, because it
+always proposed the one of the day before.
 
 ## Pre-push hook
 
