@@ -1,0 +1,31 @@
+# Path-based auto-labeling for pull requests (actions/labeler v7).
+# Each label is applied when a PR touches any matching file.
+"area:qml":
+  - changed-files:
+      - any-glob-to-any-file: ["*.qml", "*.js"]
+
+"area:i18n":
+  - changed-files:
+      - any-glob-to-any-file: "translations/**"
+
+"area:assets":
+  - changed-files:
+      - any-glob-to-any-file: "assets/**"
+
+"area:ci":
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/workflows/**"
+          - ".github/repository-rules/**"
+          - ".github/dependabot.yml"
+          - ".github/labeler.yml"
+          - ".github/release.yml"
+          - ".githooks/**"
+          - "scripts/**"
+          - "tests/**"
+
+"documentation":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "**/*.md"
+          - "LICENSE"

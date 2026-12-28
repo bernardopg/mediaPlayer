@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Opt in with: git config --local core.hooksPath .githooks
+set -euo pipefail
+ROOT="$(git rev-parse --show-toplevel)"
+"$ROOT/scripts/check" --core </dev/null
+
+# Scan only the commits this push sends; CI rescans the whole history. Skipped
+# when gitleaks is not installed so the hook never blocks a fresh checkout.
+command -v gitleaks >/dev/null 2>&1 || exit 0
+while read -r _local_ref local_sha _remote_ref remote_sha; do
+    # An all-zero hash marks a deleted (local) or new (remote) branch.
+    [[ "$local_sha" =~ ^0+$ ]] && continue
+    if [[ "$remote_sha" =~ ^0+$ ]]; then
+        range="$local_sha --not --remotes"
+    else
+        range="$remote_sha..$local_sha"
+    fi
+    gitleaks git --no-banner --redact --exit-code 1 --log-opts="$range" "$ROOT"
+done

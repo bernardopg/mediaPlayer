@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# Build the release archives from HEAD and check that they would install.
+# usage: scripts/package-release [vX.Y.Z] [OUTPUT_DIR]
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+python3 scripts/check-changelog
+
+version_of() { python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' "$1"; }
+VERSION="$(version_of plugin.json)"
+TAG="${1:-v${VERSION}}"
+DIST_NAME="mediaPlayer-${TAG}"
+DIST_DIR="${2:-$ROOT/dist}"
+
+if [ "$TAG" != "v${VERSION}" ]; then
+    printf 'Tag %s does not match plugin.json version v%s\n' "$TAG" "$VERSION" >&2
+    exit 1
+fi
+
+mkdir -p "$DIST_DIR"
+rm -f \
+    "$DIST_DIR/${DIST_NAME}.zip" \
+    "$DIST_DIR/${DIST_NAME}.tar.gz" \
+    "$DIST_DIR/${DIST_NAME}.sha256"
+
+git archive --format=zip --prefix="${DIST_NAME}/" -o "$DIST_DIR/${DIST_NAME}.zip" HEAD
+git archive --format=tar --prefix="${DIST_NAME}/" HEAD | gzip -9n > "$DIST_DIR/${DIST_NAME}.tar.gz"
+
+(
+    cd "$DIST_DIR"
+    sha256sum "${DIST_NAME}.zip" "${DIST_NAME}.tar.gz" > "${DIST_NAME}.sha256"
+    sha256sum --check --strict "${DIST_NAME}.sha256"
+)
+
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+tar -tzf "$DIST_DIR/${DIST_NAME}.tar.gz" | sort > "$TMP/tar.list"
+python3 - "$DIST_DIR/${DIST_NAME}.zip" <<'PY' | sort > "$TMP/zip.list"
+import sys
+import zipfile
+
+with zipfile.ZipFile(sys.argv[1]) as archive:
+    if archive.testzip():
+        sys.exit(f"Corrupt entry: {archive.testzip()}")
+    print("\n".join(archive.namelist()))
+PY
+diff -u "$TMP/tar.list" "$TMP/zip.list"
+
+if grep -vE "^${DIST_NAME}/" "$TMP/tar.list"; then
+    printf 'Release archive contains an entry outside %s/\n' "$DIST_NAME" >&2
+    exit 1
+fi
+
+tar -xzf "$DIST_DIR/${DIST_NAME}.tar.gz" -C "$TMP"
+PACKAGE="$TMP/$DIST_NAME"
+
+# What the shell loads, plus every sibling QML, JavaScript and catalog file.
+for required in \
+    plugin.json LICENSE README.md CHANGELOG.md \
+    MediaPlayerWidget.qml MediaPlayerSettings.qml MediaFormat.js \
+    *.qml *.js translations/*.json; do
+    if [ ! -f "$PACKAGE/$required" ]; then
+        printf 'Release archive is missing %s\n' "$required" >&2
+        exit 1
+    fi
+done
+for development in .github .githooks scripts tests; do
+    if [ -e "$PACKAGE/$development" ]; then
+        printf 'Release archive contains %s; mark it export-ignore in .gitattributes\n' "$development" >&2
+        exit 1
+    fi
+done
+
+# The archive is built from HEAD, not from the working tree checked above.
+ARCHIVED_VERSION="$(version_of "$PACKAGE/plugin.json")"
+if [ "$ARCHIVED_VERSION" != "$VERSION" ]; then
+    printf 'Archived plugin.json version is %s but the working tree says %s; commit the version bump before packaging\n' \
+        "$ARCHIVED_VERSION" "$VERSION" >&2
+    exit 1
+fi
+python3 scripts/check-changelog --root "$PACKAGE"
+python3 scripts/verify.py --root "$PACKAGE"
+
+printf 'Release package OK: %s\n' "$DIST_NAME"

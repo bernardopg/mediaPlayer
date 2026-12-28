@@ -1,90 +1,140 @@
+<div align="center">
+
 # Media Player
 
-**A desktop MPRIS player for [Dux Shell](https://github.com/duxlabs-dev/dux-shell) (DMS) 2.0.**
+**A desktop MPRIS player for Dux Shell.**
 
-[![Check](https://github.com/bernardopg/mediaPlayer/actions/workflows/check.yml/badge.svg)](https://github.com/bernardopg/mediaPlayer/actions/workflows/check.yml)
-![DMS](https://img.shields.io/badge/Dux_Shell-%E2%89%A52.0.0-7c4dff)
-![License](https://img.shields.io/badge/license-MIT-green)
+A [Dux Shell](https://github.com/duxlabs-dev/dux-shell) (DMS, formerly DankMaterialShell)
+desktop widget with spinning album art, playback controls, a seekbar and an
+optional wave background.
 
-![Media Player](assets/screenshot.png)
+[![Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbernardopg%2FmediaPlayer%2Fmain%2Fplugin.json&query=%24.version&label=version&color=8B5CF6)](./CHANGELOG.md)
+[![Dux Shell](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbernardopg%2FmediaPlayer%2Fmain%2Fplugin.json&query=%24.requires_dms&label=Dux%20Shell&color=7C3AED)](./docs/installation.md#requirements)
+[![CI](https://github.com/bernardopg/mediaPlayer/actions/workflows/ci.yml/badge.svg)](https://github.com/bernardopg/mediaPlayer/actions/workflows/ci.yml)
+[![Security](https://github.com/bernardopg/mediaPlayer/actions/workflows/security.yml/badge.svg)](https://github.com/bernardopg/mediaPlayer/actions/workflows/security.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/bernardopg/mediaPlayer/badge)](https://scorecard.dev/viewer/?uri=github.com/bernardopg/mediaPlayer)
+[![License](https://img.shields.io/github/license/bernardopg/mediaPlayer?color=64748B)](./LICENSE)
 
-Album art spinning like a record, previous/play/next, a seekbar and an
-optional wave background, sitting on your desktop. It follows whichever player
-DMS considers active (Spotify, mpv, VLC, Firefox, Chromium and anything else
-that speaks MPRIS) and hides itself when nothing is playing.
+[**Install**](#-quick-start) · [**Settings**](#-settings) · [**Docs**](#-documentation) · [**Troubleshooting**](./docs/troubleshooting.md) · [**Support**](#-support-the-project) · [Português](./docs/README.pt-BR.md)
 
-## Features
+<br />
 
-- **Uses the shell's media stack.** The active player, track metadata and
-  album art come from DMS's `MprisController` and `TrackArtService`, so the
-  widget always agrees with the bar, the dash and the lock screen. The plugin
-  itself starts no processes and downloads nothing; remote art is cached by
-  the shell, as it already is for the bar.
-- **Cheap to keep on screen.** No polling timers: the seekbar shares DMS's
-  position updates, which only run while something is playing and the widget
-  is visible. The wave background is painted once and only moved, and every
-  animation pauses when playback stops, when the widget is hidden and when
-  *Reduce motion* is on.
-- **Native controls.** `DIconButton`s and `DSeekbar` with Theme colors, sizes
-  and accessible names. Buttons disable themselves when the player cannot go
-  back, forward or pause. Previous rewinds the track after 8 seconds.
-- **Long tracks.** Times switch to `h:mm:ss` past one hour, and the elapsed time
-  follows the seekbar while you drag it.
-- **Translated.** English and Brazilian Portuguese, through the plugin's own
-  `translations/` catalog.
+<img src="./assets/screenshot.png" alt="Media Player widget with round album art, track title, playback buttons and seekbar" width="620" />
 
-## Install
+</div>
 
-From **Settings → Plugins → Browse**, search for *Media Player* and install it.
-Then add it from **Settings → Desktop Widgets**.
+## 🚀 Features
 
-To install from source:
+The widget follows the player that Dux Shell considers active (Spotify, mpv,
+VLC, Firefox, Chromium or anything else that speaks MPRIS) and hides itself
+when nothing is playing.
+
+- **Uses the shell's media services.** Active player, track metadata, album art
+  and position come from Dux Shell, so the widget agrees with the bar and the
+  dash. The plugin starts no processes and makes no network requests. Remote
+  album art is downloaded and cached by the shell.
+- **Does no idle work.** There are no polling timers in the plugin. The waves
+  are painted once per size or color and then only moved. Animations pause when
+  playback stops, when the widget is hidden and when *Reduce motion* is on.
+- **Native controls.** Buttons and seekbar are Dux Shell components with theme
+  colors and accessible names. A button is disabled when the player does not
+  support its action. *Previous* rewinds the track after the first 8 seconds.
+- **Long tracks.** Times switch to `h:mm:ss` from one hour up, and the elapsed
+  time follows the seekbar while you drag it.
+- **Two languages.** English and Brazilian Portuguese.
+
+## ⚡ Quick start
+
+> [!IMPORTANT]
+> Media Player 2.x requires **Dux Shell 2.0.0 or newer**.
+
+**1. Install** from the Dux Shell plugin registry:
 
 ```sh
-git clone https://github.com/bernardopg/mediaPlayer ~/.config/DankMaterialShell/plugins/mediaPlayer
+dms plugins install mediaPlayer
 ```
 
-Enable it under **Settings → Plugins**, then add the widget from
-**Settings → Desktop Widgets**.
+Or open **Settings → Plugins → Browse** and search for *Media Player*.
 
-## Settings
+Dux Shell loads desktop plugins on its own, so there is nothing to enable.
+
+**2. Add the widget** under **Settings → Desktop widgets → Add widget**, then
+play something.
+
+For a git checkout, a release archive, updates and removal, see
+[Installation](./docs/installation.md).
+
+## 🎛 Settings
 
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Background opacity | 80% | Opacity of the card behind the player. |
-| Border opacity | 100% | Opacity of the album art frame; the card outline follows at a lower strength. |
+| Border opacity | 100% | Opacity of the album art frame. The card outline follows at a lower strength. |
 | Rotate album art | On | Spins the album art while media is playing. |
-| Wave background | On | Animated waves along the bottom while media is playing. |
-| Album art backdrop | Off | A blurred copy of the album art behind the card. |
-| Hide when idle | On | Hides the widget when no media is playing. Off shows a "No media playing" state. |
+| Wave background | On | Animated waves along the bottom of the card. |
+| Album art backdrop | Off | A blurred copy of the album art behind the player. |
+| Hide when idle | On | Hides the widget when no media is playing. Off shows "No media playing" instead. |
 
-Each widget instance keeps its own settings.
+Each widget on the desktop keeps its own settings. See
+[Configuration](./docs/configuration.md) for the keys, the ranges and the shell
+options that affect the widget.
 
-## Requirements
+## 🧩 Requirements
 
-- Dux Shell (DMS) **2.0.0** or newer.
-- A player that exposes MPRIS on the session bus.
+- Dux Shell **2.0.0** or newer.
+- A media player that publishes MPRIS on the session bus.
 
-No other dependencies.
+There are no other dependencies. Coming from 1.x? See
+[Upgrading from 1.x](./docs/installation.md#upgrading-from-1x).
 
-## Upgrading from 1.x
+## 📚 Documentation
 
-The plugin id is still `mediaPlayer`, so existing widgets keep their position,
-size and settings. Version 2.0 drops the `curl` album art download, the `/tmp`
-cache and the polling timers. See [CHANGELOG.md](CHANGELOG.md) for the full
-list.
+| | |
+| --- | --- |
+| [Installation](./docs/installation.md) | Registry, git and archive installs, updates, removal |
+| [Configuration](./docs/configuration.md) | Every setting and the related shell options |
+| [Troubleshooting](./docs/troubleshooting.md) | Widget not visible, missing art, disabled buttons |
+| [Architecture](./docs/architecture.md) | Files, data flow and animation rules |
+| [Contributing](./CONTRIBUTING.md) | Setup, rules, sign-off and review |
+| [Development gates](./docs/development-gates.md) | Local checks and what CI runs |
+| [Repository rules](./docs/repository-rules.md) | Protected branch, tags and changelog rules |
+| [Release checklist](./docs/release-checklist.md) | How a version is published |
+| [Governance](./GOVERNANCE.md) | Roles, decisions and continuity |
+| [Security policy](./.github/SECURITY.md) | Reporting a vulnerability, verifying a release |
+| [Code of conduct](./CODE_OF_CONDUCT.md) | Contributor Covenant 2.1 |
+| [Changelog](./CHANGELOG.md) | Release history |
 
-## Development
+Something not working? Start with [Troubleshooting](./docs/troubleshooting.md),
+then [open an issue](https://github.com/bernardopg/mediaPlayer/issues/new/choose).
 
-```sh
-scripts/check --core   # manifest, sources, translations and unit tests; runs anywhere
-scripts/check          # also the QML smoke test (needs Wayland, Quickshell and DMS 2.0)
-```
+## 💜 Support the project
 
-The smoke test loads the widget in an isolated Quickshell instance against the
-installed DMS modules, publishes a fake MPRIS player on a private D-Bus session,
-and clicks through the controls. Screenshots land in `test-results/`. See
-[CONTRIBUTING.md](CONTRIBUTING.md).
+The [Dux Shell plugin directory](https://duxlabs.dev/plugins) counts 👍 reactions
+on each plugin's registry issue. A reaction there helps other people find the
+widget.
+
+<div align="center">
+
+[![Upvote on Dux Shell Plugins](https://img.shields.io/badge/Dux%20Shell%20Plugins-%F0%9F%91%8D%20upvote-8B5CF6?style=for-the-badge)](https://github.com/duxlabs-dev/dux-plugin-registry/issues/353)
+[![Star on GitHub](https://img.shields.io/github/stars/bernardopg/mediaPlayer?style=for-the-badge&color=FFC400&label=star)](https://github.com/bernardopg/mediaPlayer/stargazers)
+
+[![GitHub Sponsors](https://img.shields.io/badge/GitHub%20Sponsors-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/bernardopg)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-FF5E5B?style=for-the-badge&logo=kofi&logoColor=white)](https://ko-fi.com/bernardopg)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/wctwom9emu)
+
+</div>
+
+## 👥 Contributors
+
+<div align="center">
+
+| [<img src="https://github.com/arrifat346afs.png?size=112" width="56" height="56" alt="arrifat346afs" />](https://github.com/arrifat346afs) | [<img src="https://github.com/bernardopg.png?size=112" width="56" height="56" alt="bernardopg" />](https://github.com/bernardopg) | [<img src="https://github.com/buraakkcayir.png?size=112" width="56" height="56" alt="buraakkcayir" />](https://github.com/buraakkcayir) |
+| :---: | :---: | :---: |
+| [@arrifat346afs](https://github.com/arrifat346afs)<br />Original author | [@bernardopg](https://github.com/bernardopg)<br />Maintainer | [@buraakkcayir](https://github.com/buraakkcayir)<br />Rounded wave corners ([#6](https://github.com/bernardopg/mediaPlayer/pull/6)) |
+
+</div>
+
+Contributions are welcome. Start with [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## Credits
 
@@ -94,4 +144,4 @@ who transferred the repository in October 2026. Maintained by
 
 ## License
 
-[MIT](LICENSE)
+[MIT](./LICENSE)

@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Runs the QML smoke test without a desktop session, inside a headless sway.
+# Needs sway, Mesa's software renderer and what scripts/qml_smoke.py needs. Set
+# DMS_QML_ROOT to the quickshell/ folder of a DMS checkout.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+: "${DMS_QML_ROOT:?set it to the quickshell folder of a DMS checkout}"
+sway=$(command -v sway) || {
+    echo "sway is required for the headless QML smoke test" >&2
+    exit 1
+}
+
+mkdir -p test-results
+log=test-results/sway.log
+XDG_RUNTIME_DIR=$(mktemp -d)
+export XDG_RUNTIME_DIR
+sway_pid=
+trap '[ -z "$sway_pid" ] || kill "$sway_pid" 2>/dev/null || true; rm -rf "$XDG_RUNTIME_DIR"' EXIT
+
+# A copy has no file capabilities: containers cannot run sway with its cap_sys_nice.
+cp "$sway" "$XDG_RUNTIME_DIR/sway"
+
+# Without these two sway starts its own display instead of nesting in the current one.
+unset WAYLAND_DISPLAY DISPLAY
+WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 \
+    "$XDG_RUNTIME_DIR/sway" -c /dev/null >"$log" 2>&1 &
+sway_pid=$!
+for _ in $(seq 100); do
+    for socket in "$XDG_RUNTIME_DIR"/wayland-*; do
+        [ ! -S "$socket" ] || export WAYLAND_DISPLAY="${socket##*/}"
+    done
+    [ -z "${WAYLAND_DISPLAY:-}" ] || break
+    sleep 0.1
+done
+
+# The widget needs shaders, so Qt draws with OpenGL on Mesa's llvmpipe.
+export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe QSG_RHI_BACKEND=opengl QSG_INFO=1
+unset QT_QUICK_BACKEND
+
+status=0
+if [ -n "${WAYLAND_DISPLAY:-}" ]; then
+    python3 scripts/qml_smoke.py || status=$?
+else
+    echo "sway did not start" >&2
+    status=1
+fi
+if [ "$status" -ne 0 ]; then
+    echo "--- $log"
+    cat "$log"
+fi
+exit "$status"

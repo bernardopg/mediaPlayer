@@ -30,7 +30,7 @@ DesktopPluginComponent {
     readonly property bool playing: activePlayer?.playbackState === MprisPlaybackState.Playing
     readonly property real trackLength: MprisController.activePlayerStableLength
     readonly property bool onScreen: visible && (Window.window?.visible ?? false)
-    readonly property bool motionAllowed: !SettingsData.reduceMotion && Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
+    readonly property bool motionAllowed: !SettingsData.reduceMotion && Theme.mediumDuration > 0
     readonly property bool animate: onScreen && playing && motionAllowed
 
     // Hiding waits briefly so a player switch or a gap between tracks does not blink the widget.
@@ -148,14 +148,17 @@ DesktopPluginComponent {
                 // Painted once per size or color change; the loop only moves the strip.
                 delegate: Canvas {
                     id: wave
+                    objectName: "wave"
 
                     required property var modelData
 
+                    property real shift: 0
                     readonly property real period: waves.width / modelData.cycles
                     readonly property color fill: Theme.withAlpha(Theme.primary, modelData.alpha)
 
                     width: waves.width + period
                     height: waves.height
+                    x: -shift * period
                     renderStrategy: Canvas.Cooperative
 
                     onFillChanged: requestPaint()
@@ -179,9 +182,9 @@ DesktopPluginComponent {
                         ctx.fill();
                     }
 
-                    NumberAnimation on x {
+                    NumberAnimation on shift {
                         from: 0
-                        to: -wave.period
+                        to: 1
                         duration: wave.modelData.duration
                         loops: Animation.Infinite
                         running: waves.visible
@@ -239,6 +242,7 @@ DesktopPluginComponent {
 
             MediaArtwork {
                 id: artwork
+                objectName: "artwork"
                 anchors.centerIn: parent
                 width: parent.width * 0.78
                 height: width

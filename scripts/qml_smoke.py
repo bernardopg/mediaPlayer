@@ -6,8 +6,9 @@ and loads MediaPlayerWidget.qml in an isolated Quickshell instance that reuses
 the installed DMS modules (no stubs). It then drives the widget with real
 mouse clicks and checks that the player receives them.
 
-Needs a Wayland session, quickshell, dbus-run-session and PyGObject. Set
-DMS_QML_ROOT when the DMS QML tree is not found automatically.
+Needs a Wayland session, quickshell (or a dms with Quickshell built in),
+dbus-run-session and PyGObject. Set DMS_QML_ROOT when the DMS QML tree is not
+found automatically. scripts/ci-smoke runs it without a desktop session.
 """
 
 import os
@@ -97,6 +98,51 @@ ShellRoot {
         input.mouseClick(button, button.width / 2, button.height / 2);
     }
 
+    // Motion runs while playing, stops for each way DMS has to turn it off, and comes back.
+    property var motionModes: ["on", "reduced", "on", "off", "on"]
+    property var motionStart: null
+    property int motionTicks: 0
+    readonly property bool hasSpeedSteps: SettingsData.motionDuration !== undefined
+    property int defaultSpeed: -1
+
+    function setMotion(mode) {
+        // DMS 2.2 replaced the duration in ms (0 is off) with speed steps (-1 is off).
+        const key = hasSpeedSteps ? "motionDuration" : "animationDuration";
+        if (defaultSpeed < 0)
+            defaultSpeed = SettingsData[key];
+        SettingsData.reduceMotion = mode === "reduced";
+        SettingsData[key] = mode === "off" ? (hasSpeedSteps ? -1 : 0) : defaultSpeed;
+    }
+
+    function checkMotion() {
+        const mode = motionModes[0];
+        const moves = mode === "on";
+        const now = [find(widget, "artwork").rotation, find(widget, "wave").x];
+        if (++motionTicks > 150)
+            return fail("timeout: motion " + mode + ", allowed " + widget.motionAllowed + ", animate " + widget.animate);
+        if (motionTicks === 1)
+            return setMotion(mode);
+        if (widget.motionAllowed !== moves || widget.animate !== moves)
+            return;
+        if (!motionStart) {
+            motionStart = now;
+            motionTicks = 2;
+            return;
+        }
+        // A wave that started before its size settled used to creep by a fraction of a pixel.
+        const least = moves ? 2 : 0;
+        const moved = now.map((value, i) => Math.abs(value - motionStart[i]) > least);
+        if (!moves && moved.includes(true))
+            return fail("still moving with motion " + mode);
+        // Watch for about half a second.
+        if (motionTicks < 8 || (moves && moved.includes(false)))
+            return;
+        console.log("SMOKE motion", mode, motionStart, now);
+        motionModes = motionModes.slice(1);
+        motionStart = null;
+        motionTicks = 0;
+    }
+
     // Each check waits up to 15 s for its condition, then moves on.
     function waitFor(condition, label) {
         if (condition) {
@@ -160,6 +206,10 @@ ShellRoot {
                 shell.waitFor(player && player.identity === "Media Player Smoke" && widget.hasMedia && !widget.hidden && MprisController.stableTitle === "Smoke Track 1", "player shows track 1");
                 break;
             case 2:
+                if (shell.motionModes.length) {
+                    shell.checkMotion();
+                    break;
+                }
                 if (shell.waitFor(length && length.text === "4:24" && elapsed && elapsed.text !== "0:00" && shell.find(widget, "seekbar").visible, "length and seekbar")) {
                     console.log("SMOKE track ready", MprisController.stableTitle, elapsed.text, length.text);
                     shell.shot("playing-dark");
@@ -271,6 +321,15 @@ def find_dms():
     raise SystemExit("DMS QML root not found; set DMS_QML_ROOT to a DMS 2.0 tree")
 
 
+def quickshell_command():
+    """Returns the command that runs a QML path: quickshell, or the one built into dms."""
+    if shutil.which("quickshell"):
+        return ["quickshell"]
+    if shutil.which("dms"):
+        return ["dms", "qs"]
+    raise SystemExit("quickshell not found: install quickshell, or a dms that has the qs command")
+
+
 def wayland_display(runtime):
     display = os.environ.get("WAYLAND_DISPLAY")
     if not display:
@@ -344,9 +403,9 @@ def corner_errors(path):
 
 def run():
     dms = find_dms()
-    for tool in ("quickshell", "dbus-run-session"):
-        if not shutil.which(tool):
-            raise SystemExit(f"{tool} is required for the QML smoke test")
+    quickshell = quickshell_command()
+    if not shutil.which("dbus-run-session"):
+        raise SystemExit("dbus-run-session is required for the QML smoke test")
     if os.environ.get(PRIVATE_BUS) != "1":
         # Re-run inside a private bus so the fake player never reaches the real shell.
         env = {**os.environ, PRIVATE_BUS: "1"}
@@ -387,16 +446,23 @@ def run():
                 "XDG_STATE_HOME": str(target / "state"),
                 # GPU rendering by default: the art clip and wave seekbar are shaders.
                 "QT_QUICK_BACKEND": os.environ.get("QT_QUICK_BACKEND", ""),
+                # DMS writes its color scheme to dconf, which ignores HOME; keep it in memory.
+                "GSETTINGS_BACKEND": "memory",
                 "QT_LOGGING_RULES": "qml.debug=true",
             }
             started = time.monotonic()
-            result = subprocess.run(
-                ["quickshell", "--path", str(target / "shell.qml"), "--no-color"],
-                env=env,
-                capture_output=True,
-                text=True,
-                timeout=90,
-            )
+            try:
+                result = subprocess.run(
+                    [*quickshell, "--path", str(target / "shell.qml"), "--no-color"],
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                    timeout=90,
+                )
+            except subprocess.TimeoutExpired as expired:
+                for stream in (expired.stdout, expired.stderr):
+                    print((stream or b"").decode(errors="replace"))
+                raise SystemExit("the QML smoke test did not finish in 90 s") from None
     finally:
         player.terminate()
         calls, _ = player.communicate(timeout=5)

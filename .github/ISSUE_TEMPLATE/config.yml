@@ -1,8 +1,11 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Troubleshooting
+    url: https://github.com/bernardopg/mediaPlayer/blob/main/docs/troubleshooting.md
+    about: Widget not visible, missing album art, disabled buttons and other common questions.
   - name: Security vulnerability
     url: https://github.com/bernardopg/mediaPlayer/security/advisories/new
-    about: Report security issues privately, never in a public issue.
+    about: Report security problems privately, never in a public issue.
   - name: Dux Shell
     url: https://github.com/duxlabs-dev/dux-shell/issues
-    about: Problems with the shell itself, not this plugin.
+    about: Problems with the shell itself, for example when the bar's media controls are wrong too.
